@@ -28,6 +28,8 @@
 
 ## Recent Updates
 
+- 2026-11-26：云桌面共享 Web 在 Electron 默认会话内使用精确同源、64 位小写 hex `view_id` 的 `/viewer/:view_id/` 子帧根路径与独立名称/路径的短期 HttpOnly Cookie；无旧共享 root 后备。壳拒绝跨 view/设备、旧路径、尾资源文档、顶层/下载/外部跳转，不新增云操作 IPC。关闭窗口或撤销激活时显式清理本窗口 WebContentsViews。根 `/viewer/_revoke` 仅在精确路径与可信页面来源下补齐缺失 Origin。`pnpm test:cloud-desktop` 覆盖上述宿主隔离边界；不代表远端 Kasm、真实模型或部署验收完成。[架构与验证边界](architecture.md)
+
 - 2026-11-26：新增 `scripts/deploy-invite-console.sh`，通过 SSH 更新发码页静态文件并生成 API 模式配置；测试服部署到 `192.168.11.70:/home/yogee/matter-invite-console/site`，匹配并重启绑定该目录的 Caddy 容器。脚本支持其他 Nginx、Caddy、systemd 或 Docker 环境。
 
 - 2026-11-26：邀请码页记录列表新增 5 秒自动刷新，页面重新显示时立即同步，隐藏时暂停；保留当前筛选、搜索和已加载分页范围。独立 H5 README 补充 HTTPS 静态站点与同源 API 反代部署步骤。

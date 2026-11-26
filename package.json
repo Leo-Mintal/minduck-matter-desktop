@@ -19,6 +19,7 @@
     "test:local-exec": "node scripts/local-exec-smoke.cjs",
     "test:browser-device": "node scripts/browser-device-smoke.cjs",
     "test:bundled-frontend": "node scripts/bundled-frontend-smoke.cjs",
+    "test:cloud-desktop": "node scripts/cloud-desktop-smoke.cjs",
     "test:desktop-access": "pnpm run build:desktop-access && node scripts/desktop-access-smoke.cjs",
     "test:extension": "electron scripts/matter-browser-extension-smoke.cjs",
     "test:extension-bridge": "electron scripts/extension-bridge-probe.cjs",

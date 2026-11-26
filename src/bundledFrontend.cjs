@@ -38,6 +38,19 @@ function createBundledFrontendHandler({ root, origin, fetchImpl, fetchCompanionE
   return async (request) => {
     const url = new URL(request.url)
     if (url.origin !== matterOrigin || isBackendPath(url.pathname)) {
+      // Chromium omits Origin when a custom protocol forwards the request.
+      // Restore it only for this same-origin, revoke-only endpoint and a trusted referrer.
+      if (url.origin === matterOrigin && request.method === 'POST' && !url.search
+        && /^\/api\/cloud-computers\/[A-Za-z0-9_-]+\/desktop\/viewer\/_revoke$/.test(url.pathname)
+        && !request.headers.has('origin')) {
+        try {
+          if (new URL(request.referrer).origin === matterOrigin) {
+            const headers = new Headers(request.headers)
+            headers.set('Origin', matterOrigin)
+            request = new Request(request, { headers })
+          }
+        } catch { /* A missing or untrusted referrer stays rejected by the backend. */ }
+      }
       if (backendRequest) request = await backendRequest(request)
       // Keep POST bodies, auth headers, uploads and SSE streams unchanged.
       if (backendHeaders) {

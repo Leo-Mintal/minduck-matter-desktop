@@ -79,6 +79,32 @@ test('marks local responses, supports HEAD, and does not cache obsolete bundle f
   assert.equal((await handler(new Request('https://matter.example/assets/gone.js'))).status, 404)
 })
 
+test('restores only the trusted missing Origin for exact viewer revocation', async (t) => {
+  const { root } = await fixture(t)
+  const origin = 'https://matter.example'
+  const revoke = origin + '/api/cloud-computers/dev_test/desktop/viewer/_revoke'
+  const forwarded = []
+  const handler = createBundledFrontendHandler({ root, origin,
+    fetchImpl: async request => { forwarded.push(request); return new Response(null, { status: 204 }) },
+  })
+  await handler(new Request(revoke, { method: 'POST', referrer: origin + '/settings/ext', body: '{}' }))
+  assert.equal(forwarded.at(-1).headers.get('origin'), origin)
+  assert.equal(await forwarded.at(-1).text(), '{}')
+  for (const [url, options] of [
+    [revoke, { method: 'POST', referrer: 'https://other.example/' }],
+    [revoke, { method: 'POST' }],
+    [revoke, { referrer: origin + '/' }],
+    [revoke + '?unexpected=1', { method: 'POST', referrer: origin + '/' }],
+    [origin + '/api/cloud-computers/dev_test/desktop/stop', { method: 'POST', referrer: origin + '/' }],
+    ['https://other.example/api/cloud-computers/dev_test/desktop/viewer/_revoke', { method: 'POST', referrer: origin + '/' }],
+  ]) {
+    await handler(new Request(url, options))
+    assert.equal(forwarded.at(-1).headers.has('origin'), false)
+  }
+  await handler(new Request(revoke, { method: 'POST', referrer: origin + '/', headers: { Origin: 'https://untrusted.example' } }))
+  assert.equal(forwarded.at(-1).headers.get('origin'), 'https://untrusted.example')
+})
+
 test('passes the protocol request referrer to the scoped native header policy', async (t) => {
   const { root } = await fixture(t)
   let observed

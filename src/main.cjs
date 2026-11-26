@@ -60,6 +60,7 @@ const { createService: createDesktopAccessService } = require('./desktop-access/
 const { createAccessController } = require('./desktop-access/controller.cjs')
 const { createGate } = require('./desktop-access/gate.cjs')
 const { createMatterServiceSettings } = require('./matterServiceSettings.cjs')
+const { configureMatterNavigation } = require('./matterNavigation.cjs')
 
 const MATTER_UNAVAILABLE_PAGE = path.join(__dirname, 'matter-unavailable.html')
 const MATTER_UNAVAILABLE_URL = pathToFileURL(MATTER_UNAVAILABLE_PAGE).toString()
@@ -192,30 +193,6 @@ extensionApiBridge = new ExtensionApiBridge({
   extensionName: MATTER_BROWSER_EXTENSION_NAME,
   handleRequest: (method, params) => extensionCompatibility.request(method, params),
 })
-
-function matterDisposition(value) {
-  let target
-  try {
-    target = new URL(value)
-  } catch {
-    return 'blocked'
-  }
-
-  if (target.href === MATTER_UNAVAILABLE_URL || target.href.startsWith(MATTER_UNAVAILABLE_URL + '?')) return 'navigate'
-
-  if (target.origin === matterOrigin) {
-    if (target.pathname.startsWith('/api/') || target.pathname.startsWith('/media/')) {
-      return 'download'
-    }
-    return 'navigate'
-  }
-
-  if (target.protocol === 'http:' || target.protocol === 'https:' || target.protocol === 'mailto:') {
-    return 'external'
-  }
-
-  return 'blocked'
-}
 
 async function openExternal(url) {
   try {
@@ -519,25 +496,7 @@ function configureMatterTab(tab) {
       console.error('Failed to show Matter unavailable page:', error)
     })
   }
-  const guardNavigation = (details, legacyURL) => {
-    const url = typeof details?.url === 'string' ? details.url : legacyURL
-    const disposition = matterDisposition(url)
-    if (disposition === 'navigate') return
-    details.preventDefault()
-    if (disposition === 'external') openExternal(url)
-    // Same-window /api and /media links download instead of replacing Matter; subframes stay blocked.
-    if (disposition === 'download' && details.isMainFrame !== false) webContents.downloadURL(url)
-  }
-
-  webContents.on('will-navigate', guardNavigation)
-  webContents.on('will-redirect', guardNavigation)
-  webContents.setWindowOpenHandler(({ url }) => {
-    const disposition = matterDisposition(url)
-    if (disposition === 'download') webContents.downloadURL(url)
-    if (disposition === 'external') openExternal(url)
-    if (disposition === 'navigate') void webContents.loadURL(url)
-    return { action: 'deny' }
-  })
+  configureMatterNavigation({ webContents, origin: matterOrigin, unavailableURL: MATTER_UNAVAILABLE_URL, openExternal })
   webContents.on('did-finish-load', () => {
     tab.hasPainted = true
     if (isMatterWebURL(webContents.getURL(), matterOrigin)) {
@@ -1147,6 +1106,7 @@ function createWindow() {
   mainWindow.on('blur', finishPanelResize)
   mainWindow.once('show', () => { void localExec?.refresh(); void browserDevice?.refresh(); refreshDesktopUpdate() })
   mainWindow.on('focus', refreshDesktopUpdate)
+  const ownedViews = [matterTab.view, shellView, windowDragView, panelResizeView]
   mainWindow.on('closed', () => {
     matterServiceSettings?.close()
     localExec?.suspend()
@@ -1155,6 +1115,11 @@ function createWindow() {
     matterTasks = undefined
     void companion?.hide().catch(console.error)
     browserHost?.dispose()
+    // WebContentsView contents outlive their native parent unless explicitly closed.
+    // Closing the Matter contents also disconnects its authenticated desktop viewer.
+    for (const view of ownedViews) {
+      if (!view.webContents.isDestroyed()) view.webContents.close({ waitForBeforeUnload: false })
+    }
     browserHost = undefined
     matterTab = undefined
     mainWindow = undefined

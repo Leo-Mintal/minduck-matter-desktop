@@ -1,5 +1,11 @@
 # Unexpected Errors
 
+## 2026-11-26 - Cloud desktop shell fixture
+
+- The existing `pnpm test:browser-chrome` stops at `scripts/browser-chrome-smoke.cjs:224` because the fallback rail reports width 24 where the fixture expects 40. Running the exact same fixture with `git show HEAD:src/main.cjs` injected instead of the modified main reproduced the identical assertion. The local ignored `web-dist/desktop-build.json` records a 2026-11-24 build. This is a pre-existing source/bundle validation mismatch; cloud desktop's self-contained fixture and all 318 Node tests pass. No layout assertion, shared Web source or generated bundle was changed to hide it; rerun this existing probe after the coordinated shared-Web rebuild.
+- The initial native cloud-viewer fixture passed HTTP authorization, HttpOnly-cookie forwarding and WebSocket connection checks, but `capturePage()` reported `Current display surface not available for capture`; a bounded wait and native window focus did not resolve it. Inspecting native view bounds and renderer visibility showed valid geometry with a hidden compositor surface. The minimal test page had omitted the shared Web workspace's `minduckWorkspaceShell.getState()` mount handshake. Performing that existing UI-only handshake produced the real workspace layout and a rendered frame. The complete source-shell smoke then passed, including close/reopen and activation-revocation WebSocket teardown. No production layout behavior or screenshot assertion was weakened.
+- A combined documentation patch used a guessed `# Errors` anchor for this file, whose actual title is `# Unexpected Errors`; the patch failed without changing any files. Re-read the status/header and re-applied the exact scoped edits.
+
 ## 2026-11-26 - Invite console deploy script
 
 - An absolute-path patch lookup failed to resolve the existing invite-console README. Re-applied the same change using the repository-relative path; no project content was lost.
