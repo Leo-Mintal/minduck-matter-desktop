@@ -179,6 +179,49 @@ async function run() {
     { x: 4, y: 8 + index * 38, width: 40, height: 36, radius: '10px' }, 'navigation keeps a 2px gap'))
   assert.match(await matter.executeJavaScript(`fetch(${JSON.stringify(railGeometry.home)}).then(r => r.text())`),
     /M10 17\.5C14\.1421 17\.5/, 'home uses the supplied circular message icon')
+  const readNavigation = () => matter.executeJavaScript(`(() => {
+    const side = document.querySelector('.side-primary');
+    const rail = document.querySelector('.desktop-workspace-rail');
+    const icon = label => rail.querySelector('[aria-label="' + label + '"] img');
+    const assets = icon('资产'), knowledge = icon('知识库');
+    return {
+      sidebarLeft: side.getBoundingClientRect().left,
+      sidebarWidth: side.getBoundingClientRect().width,
+      railLeft: rail.getBoundingClientRect().left,
+      railRight: rail.getBoundingClientRect().right,
+      railTop: rail.getBoundingClientRect().top,
+      route: location.pathname,
+      duplicates: side.querySelectorAll('.side-function-rows .fn-row').length,
+      iconsLoaded: !!assets && [assets, knowledge].filter(Boolean).every(img => img.complete && img.naturalWidth > 0),
+      distinct: !knowledge || assets.src !== knowledge.src,
+    };
+  })()`)
+  const checkNavigation = async () => {
+    const nav = await readNavigation()
+    assert.equal(nav.railLeft, 0, JSON.stringify(nav))
+    assert.ok(Math.abs(nav.sidebarLeft - nav.railRight) < 1, JSON.stringify(nav))
+    assert.equal(nav.duplicates, 0)
+    return nav
+  }
+  const initialNavigation = await waitFor(readNavigation, nav => nav.iconsLoaded, 'local navigation SVGs')
+  assert.ok(initialNavigation.distinct, 'assets and knowledge use distinct SVGs')
+  await checkNavigation()
+  const scrollPosition = await matter.executeJavaScript(`(() => {
+    const list = document.querySelector('.side-primary .side-scroll');
+    const spacer = document.createElement('div');
+    spacer.style.height = '2000px';
+    list.append(spacer);
+    list.scrollTop = 600;
+    return list.scrollTop;
+  })()`)
+  assert.ok(scrollPosition > 0)
+  const scrolledNavigation = await checkNavigation()
+  assert.equal(scrolledNavigation.railTop, initialNavigation.railTop, 'scrolling the list leaves navigation fixed')
+  await matter.executeJavaScript(`(() => {
+    const list = document.querySelector('.side-primary .side-scroll');
+    list.lastElementChild.remove();
+    list.scrollTop = 0;
+  })()`)
   console.log('PASS: shared rail geometry, 2px gaps and no divider')
   if (preview) {
     window.setTitle('Minduck 导航测试预览')
@@ -221,6 +264,9 @@ async function run() {
     await waitFor(() => matter.executeJavaScript('location.pathname'), value => value === route, label)
     assert.ok(await matter.executeJavaScript('document.querySelectorAll(".desktop-workspace-navigation .fn-row").length >= 3'))
     await waitFor(() => matter.executeJavaScript(`getComputedStyle(document.querySelector('.side-primary')).visibility`), value => value === 'hidden', 'home sidebar hidden on feature routes')
+    await settle()
+    await waitFor(readNavigation, nav => nav.sidebarWidth < 1, 'hidden sidebar releases its column')
+    await checkNavigation()
     assert.equal(await matter.executeJavaScript(`document.querySelector('.desktop-workspace-navigation [aria-label="${label}"]').getAttribute('aria-current')`), 'page')
     assert.equal(await matter.executeJavaScript('performance.timeOrigin'), before, 'navigation must not reload the document')
     assert.deepEqual(await matter.executeJavaScript(`JSON.parse(localStorage.getItem('matter.render-errors.v1') || '[]').map(({message}) => message)`), [], 'feature routes render successfully')
@@ -262,7 +308,8 @@ async function run() {
   const browserTimeOrigin = await retainedBrowser.executeJavaScript('performance.timeOrigin')
   const assertLogoCentered = async () => {
     await settle()
-    const geometry = await sidebarGeometry()
+    const geometry = await waitFor(sidebarGeometry, value => value.collapsed &&
+      Math.abs(value.actionCenter - value.logoCenter) <= 0.5, 'collapsed sidebar and logo geometry')
     assert.ok(Math.abs(geometry.markCenter - geometry.logoCenter) < 0.5, `logo is centered inside its action: ${JSON.stringify(geometry)}`)
     assert.ok(Math.abs(geometry.markMiddle - geometry.logoMiddle) < 0.5, `logo is vertically centered: ${JSON.stringify(geometry)}`)
     // The chat sidebar's 1px border gives its full-width action an odd pixel width.
@@ -270,6 +317,7 @@ async function run() {
     assert.equal(geometry.preferredOpen, true, 'temporary collapse does not overwrite the saved sidebar preference')
   }
   await assertLogoCentered()
+  await checkNavigation()
   console.log('PASS: wide logo aligns without overwriting the sidebar preference')
   for (const [label, pathname] of routes) {
     console.log('Checking browser context:', pathname)
@@ -348,8 +396,9 @@ async function run() {
     assert.equal(geometry.innerDuplicates, 0)
     assert.equal(geometry.viewport, matterFrame.getBounds().width, 'visible renderer matches native width')
     assert.equal(geometry.businessLeft, 49)
-    assert.equal(geometry.businessWidth, matterFrame.getBounds().width - 49, 'business geometry excludes exactly one rail')
-    assert.ok(geometry.left >= 49 && geometry.right <= geometry.viewport, JSON.stringify(geometry))
+    assert.equal(geometry.businessWidth, matterFrame.getBounds().width - 49, 'workspace reserves exactly one rail')
+    await checkNavigation()
+    assert.ok(geometry.left >= 0 && geometry.right <= geometry.viewport, JSON.stringify(geometry))
     assert.equal(geometry.railColor, theme === 'light' ? 'rgb(247, 247, 247)' : 'rgb(32, 34, 34)')
     assert.equal(geometry.selectedColor, theme === 'light' ? 'rgb(231, 231, 231)' : 'rgb(54, 56, 56)')
     assert.equal(geometry.avatarWidth, 24)
@@ -363,6 +412,7 @@ async function run() {
     }
     await matter.executeJavaScript('document.body.click()')
     await waitFor(() => matter.executeJavaScript('!!document.querySelector(".acct-menu")'), value => !value, 'account menu closed')
+    if (width === 1440) await capture(`sidebar-order-${theme}`)
   }
   const tooltipAnchor = await matter.executeJavaScript(`(() => {
     document.activeElement?.blur();
@@ -374,10 +424,13 @@ async function run() {
   matter.sendInputEvent({type:'mouseMove',x:2,y:2})
   await frame()
   matter.sendInputEvent({type:'mouseMove',x:Math.round(tooltipAnchor.x),y:Math.round(tooltipAnchor.y)})
+  await frame()
+  // Keyboard focus provides the same tooltip when the off-screen test window cannot receive hover.
+  await matter.executeJavaScript(`document.querySelector('.desktop-workspace-navigation [aria-label="资产"]').focus()`)
   await waitFor(() => matter.executeJavaScript('document.querySelector("[role=tooltip]")?.textContent'), value => value === '资产', 'shared tooltip')
   const tooltip = await matter.executeJavaScript(`(() => { const r = document.querySelector('[role=tooltip]').getBoundingClientRect();
     return { left: r.left, right: r.right, width: innerWidth }; })()`)
-  assert.ok(tooltip.left >= 49 && tooltip.right <= tooltip.width)
+  assert.ok(tooltip.left >= 0 && tooltip.right <= tooltip.width)
   await matter.executeJavaScript('minduckWorkspaceShell.command("companion-settings")')
   await waitFor(() => settingsOpened, value => value === 1, 'allow-listed native command')
   assert.equal(await matter.executeJavaScript('typeof require'), 'undefined')

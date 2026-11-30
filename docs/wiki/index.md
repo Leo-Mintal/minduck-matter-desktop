@@ -28,6 +28,8 @@
 
 ## Recent Updates
 
+- 2026-11-27：客户端导航按「固定功能图标栏 → 团队和聊天列表 → 主内容」排列。Electron 回归检查图标加载、列表滚动、功能页导航、浏览器开关及 375／768／1024／1440px 深浅主题下的位置。
+
 - 2026-11-27：补充客户端内置界面与云桌面私有截图的版本边界，真实 Electron 回归覆盖鉴权取图及 Blob 解码；仅刷新旧客户端不能更新其内置 Web。见[架构](architecture.md#current-electron-implementation)。
 
 - 2026-11-26：云桌面共享 Web 在 Electron 默认会话内使用精确同源、64 位小写 hex `view_id` 的 `/viewer/:view_id/` 子帧根路径与独立名称/路径的短期 HttpOnly Cookie；无旧共享 root 后备。壳拒绝跨 view/设备、旧路径、尾资源文档、顶层/下载/外部跳转，不新增云操作 IPC。关闭窗口或撤销激活时显式清理本窗口 WebContentsViews。根 `/viewer/_revoke` 仅在精确路径与可信页面来源下补齐缺失 Origin。`pnpm test:cloud-desktop` 覆盖上述宿主隔离边界；不代表远端 Kasm、真实模型或部署验收完成。[架构与验证边界](architecture.md)
