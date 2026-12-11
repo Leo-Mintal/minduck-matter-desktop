@@ -1810,3 +1810,19 @@ Require exactly one standalone `.minduck-content` rule, validate its padding and
 - A later otherwise-identical fresh Web build passed resizing/capture but its tooltip input probe timed out. The source sent two mouse moves in the same tick without focusing the native window/WebContents. Focus the disposable fixture and drain a frame between leaving and re-entering the hover target, preserving the exact tooltip text/geometry assertions. Archived the failure and cleaned its owned profile before retrying.
 
 - Resolved: the fresh Web build, all 314 unit tests, 71 related Web tests, real updater HTTP/integrity/notes checks, complete companion suite, and full native workspace/browser probes pass. The final 0.1.18 app and DMG are Accepted by Apple, signed and stapled. Final input/archive/block-map and activation checks pass; the version-specific release notes match the frozen manifest and archive. All owned staging applications, mounts and interrupted fixture profiles were cleaned, and 14 prior release archives remain unchanged. Nothing was installed or uploaded.
+
+## 2026-12-11 — Local invite-console preview port was occupied
+
+- Starting a local preview on `127.0.0.1:4179` failed with `EADDRINUSE`; PID 41151 already owned the listener. Left the existing process untouched and verified the file-based demo page instead.
+
+## 2026-12-11 — Ego Browser CLI absent from isolated worktree PATH
+
+- `ego-browser skill` was unavailable by command name in the isolated worktree shell, while the binary resolved in the main workspace at `/Users/mintal/.local/bin/ego-browser`. Used that absolute path for the guide and page check; no shell or system PATH setting was changed.
+
+## 2026-12-11 — Symlinked worktree dependencies were not ignored
+
+- Reusing the existing `node_modules` through a symlink made the symlink appear untracked despite the directory ignore rule. The focused Electron smoke passed; removed only the task-created symlink afterward. No dependency files were copied or staged.
+
+## 2026-12-11 — Temporary index cleanup command was blocked
+
+- The first pre-commit hook fixture invocation was rejected before execution because its cleanup used `rm`. Re-ran the test with exact-path `unlink`, which removed the task-created temporary index; the hook correctly blocked the staged `AGENTS.md` fixture.

@@ -21,6 +21,7 @@
   let issuer;
   let toastTimer;
   let listGeneration = 0;
+  let backgroundRefreshInFlight = false;
   let searchTimer;
   let noteReturnFocus;
 
@@ -73,8 +74,10 @@
   }
 
   function refreshVisibleHistory() {
-    if (!state.authenticated || state.busy || state.loading || document.visibilityState !== 'visible') return;
-    void refreshHistory(false, true);
+    if (!state.authenticated || state.busy || state.loading || backgroundRefreshInFlight
+      || document.visibilityState !== 'visible') return;
+    backgroundRefreshInFlight = true;
+    void refreshHistory(false, true, { silent: true }).finally(() => { backgroundRefreshInFlight = false; });
   }
 
   window.setInterval(refreshVisibleHistory, 5000);
@@ -103,6 +106,7 @@
   $('logout-button').addEventListener('click', async () => {
     if (state.busy || state.loading || $('logout-button').disabled) return;
     $('logout-button').disabled = true;
+    ++listGeneration;
     try { await adapter.logout(); showPassword(); }
     catch (error) { if (!handleUnauthorized(error)) notify(error.message); }
     finally { $('logout-button').disabled = false; }
@@ -302,14 +306,16 @@
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
-  async function refreshHistory(append = false, refreshLoaded = false) {
+  async function refreshHistory(append = false, refreshLoaded = false, { silent = false } = {}) {
     if (!adapter || state.busy || !state.authenticated) return;
     const generation = ++listGeneration;
     const loadedCount = state.items.length;
-    state.loading = true;
-    state.listError = false;
-    $('history-error').hidden = true;
-    renderHistory();
+    if (!silent) {
+      state.loading = true;
+      state.listError = false;
+      $('history-error').hidden = true;
+      renderHistory();
+    }
     try {
       let page = await adapter.listPage({ status: state.filter, query: state.query, cursor: append ? state.nextCursor : '' });
       if (generation !== listGeneration) return;
@@ -335,6 +341,8 @@
         displayCode(state.current?.code);
         renderCaption();
       }
+      state.listError = false;
+      $('history-error').hidden = true;
     } catch (error) {
       if (generation !== listGeneration) return;
       if (handleUnauthorized(error)) return;
@@ -342,12 +350,16 @@
       $('history-error').textContent = error.message;
       $('history-error').hidden = false;
     } finally {
-      if (generation === listGeneration) { state.loading = false; renderHistory(); }
+      if (generation === listGeneration) {
+        if (!silent) state.loading = false;
+        renderHistory();
+      }
     }
   }
 
   async function generate() {
     if (state.busy || state.loading || !state.ready) return;
+    ++listGeneration;
     state.busy = true;
     $('operation-message').textContent = '';
     $('result-caption').textContent = '正在摇码…';
@@ -430,6 +442,7 @@
     if (state.busy || !state.revoking) return;
     const { item: target, activation } = state.revoking;
     let changed = false;
+    ++listGeneration;
     state.busy = true;
     $('revoke-error').hidden = true;
     ['confirm-revoke', 'cancel-revoke', 'close-dialog'].forEach((id) => { $(id).disabled = true; });
@@ -483,6 +496,7 @@
     event.preventDefault();
     if (state.busy || !state.editing) return;
     const target = state.editing;
+    ++listGeneration;
     state.busy = true;
     $('note-error').hidden = true;
     ['save-note', 'cancel-note', 'close-note', 'note-input'].forEach((id) => { $(id).disabled = true; });
