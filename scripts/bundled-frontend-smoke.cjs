@@ -25,6 +25,7 @@ app.setPath('userData', path.join(temporary, 'profile'))
 let server
 let window
 let timeout
+let screenshotBytes
 const backendRequests = []
 const liveStreams = new Set()
 
@@ -38,6 +39,15 @@ function startBackend() {
   server = http.createServer((request, response) => {
     backendRequests.push(request.url)
     const url = new URL(request.url, 'http://fixture')
+    if (url.pathname === '/api/cloud-computers/device/desktop/screenshots/shot') {
+      if (request.headers.authorization !== 'Bearer screenshot-fixture' || request.headers['x-org-id'] !== 'org-fixture') {
+        response.writeHead(401).end()
+        return
+      }
+      response.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, no-store' })
+      response.end(screenshotBytes)
+      return
+    }
     if (url.pathname === '/api/conversations') {
       response.writeHead(200, { 'Content-Type': 'application/json' })
       response.end(JSON.stringify({ conversations: [{ id: 'a', turn_status: 'waiting' }, { id: 'b', turn_status: 'running' }] }))
@@ -168,6 +178,26 @@ async function checkRendererRequests() {
   })()`)
 }
 
+async function checkPrivateScreenshot() {
+  const dataURL = await window.webContents.executeJavaScript(`(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 3;
+    canvas.getContext('2d').fillRect(0, 0, 2, 3); return canvas.toDataURL('image/png');
+  })()`)
+  screenshotBytes = Buffer.from(dataURL.split(',')[1], 'base64')
+  const result = await window.webContents.executeJavaScript(`(async () => {
+    const path = '/api/cloud-computers/device/desktop/screenshots/shot';
+    const denied = await fetch(path);
+    const response = await fetch(path, { cache: 'no-store', headers: { Authorization: 'Bearer screenshot-fixture', 'X-Org-ID': 'org-fixture' } });
+    const blob = await response.blob(), src = URL.createObjectURL(blob), image = new Image();
+    try {
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('Authenticated screenshot failed to decode')); image.src = src; });
+      return { denied: denied.status, status: response.status, type: blob.type, bytes: blob.size,
+        width: image.naturalWidth, height: image.naturalHeight, protocol: new URL(src).protocol };
+    } finally { image.remove(); URL.revokeObjectURL(src); }
+  })()`)
+  assert.deepEqual(result, { denied: 401, status: 200, type: 'image/png', bytes: screenshotBytes.length, width: 2, height: 3, protocol: 'blob:' })
+}
+
 async function smoke() {
   const origin = await startBackend()
   const root = path.join(temporary, 'web-dist')
@@ -182,6 +212,7 @@ async function smoke() {
     backendRequest: service.prepareAuth, backendHeaders: headers => headers })
   window = new BrowserWindow({ show: false, webPreferences: { sandbox: true, nodeIntegration: false } })
   await window.loadURL(origin + '/settings/account')
+  await checkPrivateScreenshot()
   await checkUploadWithOpenStreams()
   const results = await checkRendererRequests()
   assert.equal(results.title, 'Bundled Matter smoke')
@@ -218,7 +249,7 @@ async function smoke() {
   assert.equal(asset.status, 200)
   assert.match(asset.headers.get('content-type'), /javascript/)
   assert.ok((await asset.text()).length > 1000)
-  console.log('PASS: local routes/assets, renderer isolation, signed desktop auth POST, concurrent file picker uploads with six live streams, stream cleanup, media/share proxy.')
+  console.log('PASS: local routes/assets, authenticated private screenshot Blob decoding, renderer isolation, signed desktop auth POST, concurrent file picker uploads with six live streams, stream cleanup, media/share proxy.')
 }
 
 app.whenReady().then(async () => {

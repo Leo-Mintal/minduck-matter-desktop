@@ -83,6 +83,15 @@ export function seed(home: string, language: Language): void {
     keepCuaAsking(config);
     moveTerminalToConsole(deploy, config);
   }
+  // Pilot keeps the exhibition figure even when upgrading an ordinary-duck profile.
+  if (process.env.MINDUCK_COMPANION_FIXED_FIGURE === 'minduck-suit-duck') {
+    const value = JSON.parse(readTextFile(config));
+    const pet = value.worlds['desktop-pet'];
+    if (pet.skin.figure !== 'minduck-suit-duck') {
+      pet.skin.figure = 'minduck-suit-duck';
+      writeFileSync(config, JSON.stringify(value, null, 2) + '\n');
+    }
+  }
 }
 
 type Section = Record<string, unknown>;

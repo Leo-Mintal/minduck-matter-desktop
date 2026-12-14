@@ -4,9 +4,11 @@ const os = require('node:os')
 const path = require('node:path')
 const preview = process.argv.includes('--preview')
 const visible = preview || process.argv.includes('--visible')
+const pilotBrandOnly = process.argv.includes('--pilot-brand-only')
+const pilotBrand = process.argv.includes('--pilot-brand') || pilotBrandOnly
 if (!process.versions.electron) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-workspace-smoke-'))
-  const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : [])], {
+  const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : []), ...(pilotBrand ? ['--pilot-brand'] : []), ...(pilotBrandOnly ? ['--pilot-brand-only'] : [])], {
     stdio: 'inherit', timeout: preview ? undefined : 120_000,
   })
   fs.rmSync(path.join(temporary, 'profile'), { recursive: true, force: true })
@@ -21,6 +23,10 @@ const temporary = process.argv[2]
 const root = path.resolve(__dirname, '..')
 process.env.MINDUCK_USER_DATA_DIR = path.join(temporary, 'profile')
 app.setAppPath(root)
+if (pilotBrand) {
+  app.setName('Minduck Pilot')
+  require('../package.json').productName = 'Minduck Pilot'
+}
 let settingsOpened = 0
 let access, finishActivation, accessFailure, gateShows = 0, petStarts = 0, petStops = 0
 const companion = { start: async () => {
@@ -90,7 +96,7 @@ async function run() {
   const settingsMenu = appMenu.find(item => item.label === '设置…')
   assert.ok(settingsMenu && settingsMenu.accelerator === 'CmdOrCtrl+,')
   assert.ok(appMenu.findIndex(item => item.label === '设置…') < appMenu.findIndex(item => item.label === '检查更新…'))
-  assert.ok(appMenu.some(item => item.role === 'about' && item.label === '关于 Minduck Matter'))
+  assert.ok(appMenu.some(item => item.role === 'about' && item.label === `关于 ${pilotBrand ? 'Minduck Pilot' : 'Minduck Matter'}`))
   for (const label of ['桌宠设置…', '显示桌宠', '隐藏桌宠', '完全磁盘访问授权...']) {
     assert.ok(!appMenu.some(item => item.label === label), `${label} removed`)
   }
@@ -119,11 +125,34 @@ async function run() {
       throw new Error(`Renderer probe failed: ${source.slice(0, 220)}`, { cause: error })
     } finally { clearTimeout(timeout) }
   }
+  if (pilotBrandOnly) {
+    await waitFor(() => matter.executeJavaScript('!!document.querySelector(".scope-bar .scope-brand")'), Boolean, 'upper-left brand')
+    const payload = Buffer.from(JSON.stringify({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
+    await matter.executeJavaScript(`localStorage.setItem('matter.token', 'fixture.${payload}.fixture'); localStorage.setItem('matter.coached.${user.id}', '1')`)
+    matter.reload()
+    const brand = await waitFor(() => matter.executeJavaScript(`(() => {
+      const element = document.querySelector('.scope-bar .scope-brand');
+      return element && { label: element.getAttribute('aria-label'), text: element.textContent.trim(), wordmark: getComputedStyle(element, '::before').content };
+    })()`), value => value?.label === 'Minduck Pilot' || value?.text === 'Minduck Pilot', 'Pilot header after login')
+    assert.ok(brand.label === 'Minduck Pilot' || brand.text === 'Minduck Pilot')
+    if (brand.wordmark !== 'none') assert.equal(brand.wordmark, '"Minduck Pilot"')
+    console.log('PASS: Pilot brand is visible and accessible in the freshly built Web bundle:', brand)
+    await new Promise(resolve => server.close(resolve))
+    app.quit()
+    return
+  }
   await waitFor(() => matter.executeJavaScript('!!document.querySelector(".desktop-workspace")'), Boolean, 'shared workspace')
   const payload = Buffer.from(JSON.stringify({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
   await matter.executeJavaScript(`localStorage.setItem('matter.token', 'fixture.${payload}.fixture'); localStorage.setItem('matter.coached.${user.id}', '1'); localStorage.setItem('matter.sidebars', JSON.stringify({lOpen:true}))`)
   matter.reload()
   await waitFor(() => matter.executeJavaScript('document.querySelectorAll(".desktop-workspace-navigation .fn-row").length'), value => value >= 3, 'migrated navigation')
+  if (pilotBrand) {
+    const brand = await waitFor(() => matter.executeJavaScript(`(() => {
+      const element = document.querySelector('.scope-bar .scope-brand');
+      return element && { label: element.getAttribute('aria-label'), wordmark: getComputedStyle(element, '::before').content };
+    })()`), value => value?.label === 'Minduck Pilot' && value.wordmark.includes('Minduck Pilot'), 'Pilot upper-left brand')
+    assert.deepEqual(brand, { label: 'Minduck Pilot', wordmark: '"Minduck Pilot"' })
+  }
   const window = await waitFor(() => BrowserWindow.getAllWindows().find(item => item.contentView.children.length >= 5), Boolean, 'main window')
   if (visible) window.show()
   const frames = () => window.contentView.children
@@ -179,6 +208,49 @@ async function run() {
     { x: 4, y: 8 + index * 38, width: 40, height: 36, radius: '10px' }, 'navigation keeps a 2px gap'))
   assert.match(await matter.executeJavaScript(`fetch(${JSON.stringify(railGeometry.home)}).then(r => r.text())`),
     /M10 17\.5C14\.1421 17\.5/, 'home uses the supplied circular message icon')
+  const readNavigation = () => matter.executeJavaScript(`(() => {
+    const side = document.querySelector('.side-primary');
+    const rail = document.querySelector('.desktop-workspace-rail');
+    const icon = label => rail.querySelector('[aria-label="' + label + '"] img');
+    const assets = icon('资产'), knowledge = icon('知识库');
+    return {
+      sidebarLeft: side.getBoundingClientRect().left,
+      sidebarWidth: side.getBoundingClientRect().width,
+      railLeft: rail.getBoundingClientRect().left,
+      railRight: rail.getBoundingClientRect().right,
+      railTop: rail.getBoundingClientRect().top,
+      route: location.pathname,
+      duplicates: side.querySelectorAll('.side-function-rows .fn-row').length,
+      iconsLoaded: !!assets && [assets, knowledge].filter(Boolean).every(img => img.complete && img.naturalWidth > 0),
+      distinct: !knowledge || assets.src !== knowledge.src,
+    };
+  })()`)
+  const checkNavigation = async () => {
+    const nav = await readNavigation()
+    assert.equal(nav.railLeft, 0, JSON.stringify(nav))
+    assert.ok(Math.abs(nav.sidebarLeft - nav.railRight) < 1, JSON.stringify(nav))
+    assert.equal(nav.duplicates, 0)
+    return nav
+  }
+  const initialNavigation = await waitFor(readNavigation, nav => nav.iconsLoaded, 'local navigation SVGs')
+  assert.ok(initialNavigation.distinct, 'assets and knowledge use distinct SVGs')
+  await checkNavigation()
+  const scrollPosition = await matter.executeJavaScript(`(() => {
+    const list = document.querySelector('.side-primary .side-scroll');
+    const spacer = document.createElement('div');
+    spacer.style.height = '2000px';
+    list.append(spacer);
+    list.scrollTop = 600;
+    return list.scrollTop;
+  })()`)
+  assert.ok(scrollPosition > 0)
+  const scrolledNavigation = await checkNavigation()
+  assert.equal(scrolledNavigation.railTop, initialNavigation.railTop, 'scrolling the list leaves navigation fixed')
+  await matter.executeJavaScript(`(() => {
+    const list = document.querySelector('.side-primary .side-scroll');
+    list.lastElementChild.remove();
+    list.scrollTop = 0;
+  })()`)
   console.log('PASS: shared rail geometry, 2px gaps and no divider')
   if (preview) {
     window.setTitle('Minduck 导航测试预览')
@@ -221,6 +293,9 @@ async function run() {
     await waitFor(() => matter.executeJavaScript('location.pathname'), value => value === route, label)
     assert.ok(await matter.executeJavaScript('document.querySelectorAll(".desktop-workspace-navigation .fn-row").length >= 3'))
     await waitFor(() => matter.executeJavaScript(`getComputedStyle(document.querySelector('.side-primary')).visibility`), value => value === 'hidden', 'home sidebar hidden on feature routes')
+    await settle()
+    await waitFor(readNavigation, nav => nav.sidebarWidth < 1, 'hidden sidebar releases its column')
+    await checkNavigation()
     assert.equal(await matter.executeJavaScript(`document.querySelector('.desktop-workspace-navigation [aria-label="${label}"]').getAttribute('aria-current')`), 'page')
     assert.equal(await matter.executeJavaScript('performance.timeOrigin'), before, 'navigation must not reload the document')
     assert.deepEqual(await matter.executeJavaScript(`JSON.parse(localStorage.getItem('matter.render-errors.v1') || '[]').map(({message}) => message)`), [], 'feature routes render successfully')
@@ -251,9 +326,25 @@ async function run() {
       preferredOpen: JSON.parse(localStorage.getItem('matter.sidebars')).lOpen };
   })()`)
   window.setContentSize(2200, 900)
+  await waitFor(() => window.webContents.executeJavaScript('innerWidth'), value => value === window.getContentSize()[0],
+    'native titlebar renderer finishes resizing')
   await settle()
   assert.equal((await sidebarGeometry()).collapsed, false, 'wide conversation starts with the saved expanded sidebar')
-  await window.webContents.executeJavaScript('document.querySelector("#browser-toggle").click()')
+  // Closed-panel controls belong to the native titlebar; the browser chrome is hidden.
+  const browserEntry = await window.webContents.executeJavaScript(`(() => {
+    const button = document.querySelector('#browser-toggle');
+    const r = button?.getBoundingClientRect();
+    return { visible: !!r && r.width > 0 && r.height > 0 && getComputedStyle(button).visibility === 'visible',
+      x: r.left + r.width / 2, y: r.top + r.height / 2,
+      hit: !!r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === button };
+  })()`);
+  assert.ok(browserEntry.visible && browserEntry.hit, 'the actual top-right browser entry is visible and receives pointer input');
+  const closedLayout = require('../src/rightPanelLayout.cjs').rightPanelLayout(2200, 900, false)
+  assert.ok(browserEntry.y < closedLayout.matter.y && browserEntry.x > closedLayout.dragRegion.x + closedLayout.dragRegion.width,
+    'neither Matter nor the native drag view covers the browser entry: ' + JSON.stringify(browserEntry))
+  const point = { x: Math.round(browserEntry.x), y: Math.round(browserEntry.y) }
+  window.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 })
+  window.webContents.sendInputEvent({ type: 'mouseUp', ...point, button: 'left', clickCount: 1 })
   const opened = await panelSettled(true)
   console.log('PASS: browser opens and native panel motion settles')
   await waitFor(sidebarGeometry, value => value.collapsed, 'browser forces the sidebar to collapse even in a wide viewport')
@@ -262,7 +353,8 @@ async function run() {
   const browserTimeOrigin = await retainedBrowser.executeJavaScript('performance.timeOrigin')
   const assertLogoCentered = async () => {
     await settle()
-    const geometry = await sidebarGeometry()
+    const geometry = await waitFor(sidebarGeometry, value => value.collapsed &&
+      Math.abs(value.actionCenter - value.logoCenter) <= 0.5, 'collapsed sidebar and logo geometry')
     assert.ok(Math.abs(geometry.markCenter - geometry.logoCenter) < 0.5, `logo is centered inside its action: ${JSON.stringify(geometry)}`)
     assert.ok(Math.abs(geometry.markMiddle - geometry.logoMiddle) < 0.5, `logo is vertically centered: ${JSON.stringify(geometry)}`)
     // The chat sidebar's 1px border gives its full-width action an odd pixel width.
@@ -270,6 +362,7 @@ async function run() {
     assert.equal(geometry.preferredOpen, true, 'temporary collapse does not overwrite the saved sidebar preference')
   }
   await assertLogoCentered()
+  await checkNavigation()
   console.log('PASS: wide logo aligns without overwriting the sidebar preference')
   for (const [label, pathname] of routes) {
     console.log('Checking browser context:', pathname)
@@ -348,8 +441,9 @@ async function run() {
     assert.equal(geometry.innerDuplicates, 0)
     assert.equal(geometry.viewport, matterFrame.getBounds().width, 'visible renderer matches native width')
     assert.equal(geometry.businessLeft, 49)
-    assert.equal(geometry.businessWidth, matterFrame.getBounds().width - 49, 'business geometry excludes exactly one rail')
-    assert.ok(geometry.left >= 49 && geometry.right <= geometry.viewport, JSON.stringify(geometry))
+    assert.equal(geometry.businessWidth, matterFrame.getBounds().width - 49, 'workspace reserves exactly one rail')
+    await checkNavigation()
+    assert.ok(geometry.left >= 0 && geometry.right <= geometry.viewport, JSON.stringify(geometry))
     assert.equal(geometry.railColor, theme === 'light' ? 'rgb(247, 247, 247)' : 'rgb(32, 34, 34)')
     assert.equal(geometry.selectedColor, theme === 'light' ? 'rgb(231, 231, 231)' : 'rgb(54, 56, 56)')
     assert.equal(geometry.avatarWidth, 24)
@@ -363,6 +457,7 @@ async function run() {
     }
     await matter.executeJavaScript('document.body.click()')
     await waitFor(() => matter.executeJavaScript('!!document.querySelector(".acct-menu")'), value => !value, 'account menu closed')
+    if (width === 1440) await capture(`sidebar-order-${theme}`)
   }
   const tooltipAnchor = await matter.executeJavaScript(`(() => {
     document.activeElement?.blur();
@@ -374,10 +469,18 @@ async function run() {
   matter.sendInputEvent({type:'mouseMove',x:2,y:2})
   await frame()
   matter.sendInputEvent({type:'mouseMove',x:Math.round(tooltipAnchor.x),y:Math.round(tooltipAnchor.y)})
-  await waitFor(() => matter.executeJavaScript('document.querySelector("[role=tooltip]")?.textContent'), value => value === '资产', 'shared tooltip')
+  await frame()
+  // Keyboard focus provides the same tooltip when the off-screen test window cannot receive hover.
+  await matter.executeJavaScript(`new Promise(resolve => setTimeout(() => {
+    document.activeElement?.blur();
+    document.querySelector('.desktop-workspace-navigation [aria-label="资产"]').focus();
+    resolve();
+  }, 100))`)
+  await waitFor(() => matter.executeJavaScript(`({text:document.querySelector('[role=tooltip]')?.textContent,
+    active:document.activeElement?.getAttribute('aria-label')})`), value => value.text === '资产', 'shared tooltip')
   const tooltip = await matter.executeJavaScript(`(() => { const r = document.querySelector('[role=tooltip]').getBoundingClientRect();
     return { left: r.left, right: r.right, width: innerWidth }; })()`)
-  assert.ok(tooltip.left >= 49 && tooltip.right <= tooltip.width)
+  assert.ok(tooltip.left >= 0 && tooltip.right <= tooltip.width)
   await matter.executeJavaScript('minduckWorkspaceShell.command("companion-settings")')
   await waitFor(() => settingsOpened, value => value === 1, 'allow-listed native command')
   assert.equal(await matter.executeJavaScript('typeof require'), 'undefined')

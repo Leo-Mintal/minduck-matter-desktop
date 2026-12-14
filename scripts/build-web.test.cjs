@@ -4,6 +4,15 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 const { stageSharedDesktopStyles } = require('../scripts/build-web.cjs')
+const { verifyDesktopWeb } = require('../scripts/desktop-web-overlay.cjs')
+
+test('packaging rejects the old Web layout that omits desktop navigation', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-old-web-test-'))
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(directory, 'assets'))
+  fs.writeFileSync(path.join(directory, 'assets/index.js'), 'old sidebar layout')
+  assert.throws(() => verifyDesktopWeb(directory), /refusing to package the old navigation/)
+})
 
 test('stages the shared desktop stylesheet at a stable asset path', (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-web-build-test-'))

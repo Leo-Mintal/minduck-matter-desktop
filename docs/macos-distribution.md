@@ -4,7 +4,7 @@
 
 当前正式的打包入口是 `pnpm dist:mac`，实现位于 `scripts/package-macos.sh`。原生 Brave/Chromium 迁移仍是实验工作；本手册描述目前可交付的 Electron 安装包。
 
-客户端每次更新打包都要重新拉取并构建 Web 远程 `dev`。预览尚未提交的共享界面修改时，先在保留这些修改的工作树合入最新 `dev`、重新完成 Web 与 desktop-shell 构建，再将该次产物冻结为显式 prebuilt；不能直接复用旧 `web-dist`。记录实际 `dev` 提交和前端 index 哈希。
+客户端每次更新打包都要重新拉取并构建 Web 远程 `dev`。标准打包在新源码上应用 `assets/desktop-web.patch`，保留已确认的桌面独立功能栏与共享浏览器样式；不兼容时先解决补丁冲突并重新验证，不能静默丢弃布局。若需使用显式 prebuilt，记录实际远端提交、归档与补丁哈希，重新完成 Web 与 desktop-shell 构建；不能直接复用旧 `web-dist` 或本地 Web 工作区修改。两种模式均检查最终布局标记，完整界面验收运行 `node scripts/workspace-shell-smoke.cjs --pilot-brand`。
 
 ## 版本目录规范（2026-11-17 起）
 
@@ -14,6 +14,30 @@
 - 说明随最终 `latest-mac.yml` 的 `releaseNotes` 发布，并保存为对应版本 `metadata/release-notes.md`。应用内“发现新版本”弹窗直接显示这段内容；旧清单没有说明时仍可正常更新。上传现有包沿用其冻结清单，不使用当前源码的草稿重新生成历史说明，也不修改已生成的旧包。
 
 所有打包产物按 `package.json` 的版本号归入 `release/<version>/`：根部放 DMG/ZIP，`metadata/` 放该版本的更新清单、SHA-256、blockmap、公证报告和验证记录；同版本的不同测试构建保留在 `tests/<构建名>/`，已有旧归档放在 `archive/`。手工打包也遵守此规则。`pnpm dist:mac` 自动按此目录输出，`pnpm release:mac` 和 `pnpm upload:mac` 从目标版本目录读取，服务器下载目录与公开 URL 保持原有结构。
+
+### 0.1.20 Minduck Pilot 同版本修复重打（2026-12-11）
+
+- 按用户明确要求保留版本 `0.1.20`，恢复「固定功能栏 → 团队和聊天列表 → 主内容」布局及原生标题栏内置浏览器入口。Pilot 固定显示西装鸭；新配置、已有普通鸭配置及尝试更换形象后均保持西装鸭，其他桌宠设置保留。
+- 本次重新获取远端 Web `dev` `1ffd9b811c0593f8c094757cdbfd62706cdca9ef`，应用已批准的 20 文件桌面补丁，重新构建 Web 与 desktop-shell。未使用兄弟 Web 工作区的本地修改；源码归档、补丁与签名前冻结输入记录在 `release/0.1.20/metadata/`。固定 VPN `10.8.0.70:3001`／`:8080` 和禁用 Matter 更新的设置继续保留。
+- 325 项桌面单测、15 项打包相关测试、四宽双主题真实 Electron 工作区回归及西装鸭新装/旧配置迁移检查通过。两个 VPN 服务的 HTTP 与激活策略接口已返回正常响应，策略仍要求激活；未完成真实账号登录或激活核销验收。
+- 应用与 DMG 已通过 Apple 公证；DMG 提交 `6791309f-c8f6-4e17-82f4-57fc471275ca` 为 Accepted。最终 DMG/ZIP 的签名、公证票据和系统分发检查通过，5,565 项内容/权限/链接完全一致；403 个冻结源码/Web 输入、9,721 个最终 DMG 增量块、原生模块加载、版本及更新禁用配置均已核验。
+- 新 DMG 为 201,546,237 字节，SHA-256 `f3fad6756f815d7ee69d0c0f32127ddce726ad953cad42efa39d0528d8b9e2fe`；ZIP 为 195,276,094 字节，SHA-256 `9e846c092c49a1438bb01a09ef1992389a291bad80bddfa33047a57ff93857c5`。最终记录为 `release/0.1.20/metadata/verification.json`。并行 Matter 构建改动了共享 Web 输出和版本说明，本次以签名前冻结的 Pilot 输入核验真实包内容，并仅修正 Pilot 的外置发布说明，未覆盖另一任务的工作区。
+- 未安装、上传或变更线上清单；此包支持 Apple Silicon、macOS 13+，仍须连接 VPN 并完成测试服激活。
+
+### 0.1.20 Minduck Pilot 原始正式安装包（2026-12-11，已由上方修复包替换）
+
+- 已生成可对外分发的 Apple Silicon（arm64，macOS 13+）正式 DMG/ZIP，位于 `release/0.1.20/`。版本高于打包前核实的线上 `0.1.18`；应用名和左上角标题为 Minduck Pilot，默认 Web 为 `http://10.8.0.70:3001`、API 为 `http://10.8.0.70:8080`，使用时须连接 VPN。包内 `desktopUpdatesDisabled=true`，不会初始化 Matter 更新器或检查其更新源。
+- 本次从正确 Minduck GitHub 账号的已登录会话获取远端 `dev` 精确提交 `445a6c222c46072cd56972cb5c45d818eb210181` 的新源码归档，重新构建 Web 与 desktop-shell，再通过显式 prebuilt 输入执行 `pnpm dist:mac`。构建后逐一核对 912 个原始源码文件不变，未使用本地 Web 工作区修改；原始输入来源和验证记录现归档在 `release/0.1.20/archive/original-build/metadata/`。
+- 应用和 DMG 公证均为 Accepted，DMG 公证编号为 `c9f304dd-21e9-480f-a425-bf20b02e8978`。最终 DMG/ZIP 内应用均通过深度签名、装订票据及系统分发检查；5,565 项内容、权限与链接一致，403 个内置源码/Web 输入、9,663 个最终 DMG 增量块、更新清单和校验和全部通过。保留匹配的激活授权 profile，实际包内原生模块可加载，未创建硬件密钥或核销激活码。24 项相关单测和真实 Electron 品牌检查通过。
+- 原始 DMG 为 201,530,485 字节，SHA-256 `5d04a50c85a926be36c74e3abef89a102f9d05028843e99ae71fe30ad82c53c3`；ZIP 为 195,283,161 字节，SHA-256 `9f9bedf608fe435d9543939b110c3c3f5983f5dbdc8468c4e65ce9e60a6c477c`。原始验证记录为 `release/0.1.20/archive/original-build/metadata/verification.json`；版本根部的同名安装包由本次修复重打覆盖，以上旧哈希不用于新包。
+- 两个 VPN 服务端口重试仍返回空 HTTP 响应，真实服务及激活联调未验收；安装包验证不代表服务端验收。未安装、上传或更改线上更新清单，临时构建应用、验证挂载和当次远端源码副本已清理。
+
+### 0.1.19 Minduck Pilot VPN 测试包（2026-12-11）
+
+- 独立测试包位于 `release/0.1.19/tests/minduck-pilot/`。仅将左上角 Web 标题和应用名称改为 Minduck Pilot；应用 bundle ID 保持 `com.minduck.matter`，应用其余界面沿用现有代码。测试包固定使用 `http://10.8.0.70:3001`，API 后端为 `http://10.8.0.70:8080`；须连接 VPN。
+- 打包时重新从 Web 远端 `dev` 临时克隆并构建提交 `445a6c222c46072cd56972cb5c45d818eb210181`，没有使用本地 Web 工作区。内置 Web `index.html` SHA-256 为 `277fdaff031ec0a9686f26c599a701f59030f1ba6124ea5e8984d3362d55bfb2`。客户端归档内确认 `productName=Minduck Pilot`、`shellTestOrigin=http://10.8.0.70:3001`，并包含应用 ID `7KSLAKT33A.com.minduck.matter` 的匹配 profile。
+- 20 项服务地址、设置、品牌和更新清单相关单测通过；刚构建 Web 的 Pilot 左上角品牌 Electron smoke 通过。应用/DMG 签名、DMG/ZIP 更新清单及 SHA-512、包内授权 profile 核验通过。DMG/ZIP SHA-256 分别为 `c81ae390fb96513e01459f54e1b6b0e776f624945e3b4ee9f2c1cb1845da70cf` 和 `b7f8e5c48885054571c46f7b6627a29f28325688b94567c31de1a40d4d61d3a4`。
+- 测试机经 VPN `utun` 路由，两个服务端口的 TCP 连接成功；HTTP 请求超时或被关闭，未能读取 10.8 测试服页面和 policy，因此真实服务联调未验收。测试包 Developer ID 已签名、未公证；未安装、上传或更改线上更新清单。
 
 现有 119 项文件/目录已按版本归类，5,645 个文件逐一核对 SHA-256、权限、inode 和符号链接，内容未变。迁移记录在 `release/0.1.11/metadata/directory-layout-20261117.json`。以下日期记录中的旧路径保留为当时的事实；查找文件时以迁移记录为准，例如原 `release/metadata/build-0.1.11-20261116/` 现为 `release/0.1.11/metadata/build-0.1.11-20261116/`。旧记录附带的一次性脚本也原样归档，日常上传使用当前 `pnpm upload:mac`。
 
@@ -616,6 +640,10 @@ pnpm dist:mac
 ```bash
 MINDUCK_MACOS_TEST_BUILD_NAME=companion-test-YYYYMMDD pnpm dist:mac
 ```
+
+需要固定连接测试服时，可在命名测试构建或 Minduck Pilot 包中设置 `MINDUCK_SHELL_TEST_ORIGIN`。打包脚本使用 `src/matterService.cjs` 校验地址，仅接受当前 Web 测试服务 origin，并把地址写入包内 `shellTestOrigin`。命名测试包使用独立的客户端用户数据目录。VPN 测试服的 Web 入口为 `http://10.8.0.70:3001`，API 后端为 `http://10.8.0.70:8080`；访问须连接 VPN。若服务策略要求桌面激活，包仍须携带匹配的 macOS 授权 profile。
+
+只有 `MINDUCK_PRODUCT_NAME='Minduck Pilot'` 的构建可以设置 `MINDUCK_DISABLE_DESKTOP_UPDATES=1`。这会把 `desktopUpdatesDisabled=true` 写入应用元数据，使 Pilot 不初始化正式版更新器，也不再检查 Minduck Matter 的公开更新清单；升级需由测试包提供方另行分发新安装包。
 
 即使环境中存在 `MINDUCK_WEB_DIST`，正常发布也会忽略它，防止旧产物进入安装包。CI 在已验证预构建产物来源时，或用户明确要求使用本地产物打包时，可显式设置 `MINDUCK_WEB_ALLOW_PREBUILT=1` 和 `MINDUCK_WEB_DIST=/path/to/dist` 跳过远端 `dev` 构建。此时不会拉取 Web 源码、安装 Web 依赖或重新编译前端，仍会打包当前桌面源码并完成签名、公证和票据验证；发布记录应明确是本地产物，并保存输入哈希，不将其表述为最新远端版本。
 
