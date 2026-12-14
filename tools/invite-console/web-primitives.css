@@ -1,5 +1,5 @@
-/* Portable rules from Matter Web's Button, Input and DataTable primitives.
-   Source: src/design/primitives/{buttons,field,data-table}.css.
+/* Portable rules from Matter Web's Button, Input, DataTable and SegmentedControl primitives.
+   Source: src/design/primitives/{buttons,field,data-table,segmented-control}.css.
    Keep the original class names so these nodes map directly back to the React components. */
 .b{--button-size:var(--size-control);display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:var(--sp-1-5);min-block-size:var(--button-size);font:inherit;font-size:var(--fs-body);line-height:1.2;color:var(--ink);white-space:nowrap}
 .b:disabled{cursor:not-allowed;opacity:var(--state-disabled-opacity)}
@@ -34,3 +34,123 @@
 .data-table tbody tr:not(:last-child){background-color:transparent;background-image:linear-gradient(var(--data-table-line),var(--data-table-line));background-position:0 bottom;background-repeat:no-repeat;background-size:100% var(--border-width)}
 .data-table-empty-cell{padding:0!important}
 .data-table-empty{display:grid;min-height:180px;place-items:center;padding:24px;color:var(--ink3);text-align:center}
+
+/* Shared Tab control: standard variants use the current theme's secondary surface. */
+.segmented-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  isolation: isolate;
+  background: var(--sunken);
+  border: 0;
+  border-radius: var(--r-pill);
+}
+:root[data-theme='light'] .segmented-control:not(.segmented-control--underline) {
+  background: #f0f0f0;
+}
+.segmented-control-indicator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  box-shadow: var(--shadow-seg-uniform);
+  pointer-events: none;
+  transition:
+    transform var(--dur-3) var(--ease-out),
+    width var(--dur-3) var(--ease-out);
+  will-change: transform, width;
+}
+.segmented-control-option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 32px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+  transition:
+    background var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out);
+}
+.segmented-control-option:not(.is-active):not(:disabled):is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--ink2);
+}
+.segmented-control-option.is-active {
+  background: transparent;
+  color: var(--ink);
+}
+.segmented-control-option:disabled {
+  cursor: not-allowed;
+  opacity: var(--state-disabled-opacity);
+}
+.segmented-control-option:focus-visible {
+  outline: var(--border-width-strong) solid var(--ink);
+  outline-offset: var(--sp-1);
+}
+.segmented-control--medium .segmented-control-option {
+  min-height: var(--size-control-lg);
+  padding: var(--sp-2) var(--sp-3);
+}
+.segmented-control--compact .segmented-control-option {
+  min-height: 28px;
+  padding: 6px 14px;
+  font-size: var(--fs-small);
+}
+.segmented-control--underline {
+  width: 100%;
+  gap: 24px;
+  padding: 0;
+  border: 0;
+  border-bottom: var(--border-width) solid var(--line2);
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.segmented-control--underline .segmented-control-indicator {
+  inset: auto 0 0 0;
+  height: 2px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--brand);
+  box-shadow: none;
+}
+.segmented-control--underline .segmented-control-option {
+  min-height: 0;
+  padding: var(--sp-2) 0 var(--sp-3);
+  border-radius: 0;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.segmented-control--underline .segmented-control-option:not(.is-active):not(:disabled):is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--ink);
+}
+.segmented-control--underline .segmented-control-option.is-active {
+  color: var(--brand);
+}
+.segmented-control--underline .segmented-control-option:focus-visible {
+  outline-color: var(--brand);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented-control-indicator,
+  .segmented-control-option {
+    transition: none;
+  }
+}

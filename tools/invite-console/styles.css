@@ -47,6 +47,12 @@
   --state-disabled-opacity: .4;
   --dur-1: 150ms;
   --dur-2: 200ms;
+  --dur-3: 220ms;
+  --sp-1: 4px;
+  --fs-small: 12px;
+  --lh-tight: 1.2;
+  --border-width-strong: 1.5px;
+  --shadow-seg-uniform: 0 0 2px rgba(0, 0, 0, .3);
   --ease-out: ease-out;
   --ink-strong: var(--ink);
   --surface-control-hover: var(--hover);
@@ -75,6 +81,7 @@
   --ok: #27885a;
   --risk: #d00e17;
   --data-table-line: #f0f0f0;
+  --shadow-seg-uniform: 0 0 2px rgba(24, 26, 31, .18);
 }
 
 * { box-sizing: border-box; }
@@ -218,3 +225,7 @@ h2 { font-size: 14px; font-weight: 500; }
 .password-gate h2 { font-size: 18px; }
 .password-gate input { min-width: 0; width: 100%; font-size: 16px; }
 .password-gate .b { width: 100%; }
+
+/* Two purposes share presentation; selection and records stay independent. */
+.purpose-tabs { max-width: 100%; margin-block: 20px 12px; }
+.purpose-description { color: var(--ink2); font-size: var(--fs-body); line-height: 1.6; margin: 0; }

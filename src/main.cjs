@@ -61,10 +61,13 @@ const { createAccessController } = require('./desktop-access/controller.cjs')
 const { createGate } = require('./desktop-access/gate.cjs')
 const { createMatterServiceSettings } = require('./matterServiceSettings.cjs')
 const { configureMatterNavigation } = require('./matterNavigation.cjs')
+const { applyPilotBrand } = require('./pilotBrand.cjs')
 
 const MATTER_UNAVAILABLE_PAGE = path.join(__dirname, 'matter-unavailable.html')
 const MATTER_UNAVAILABLE_URL = pathToFileURL(MATTER_UNAVAILABLE_PAGE).toString()
-const stylePreviewOnly = require('../package.json').main === 'src/style-preview.cjs'
+const packageMetadata = require('../package.json')
+const PRODUCT_DISPLAY_NAME = packageMetadata.productName || packageMetadata.build.productName
+const stylePreviewOnly = packageMetadata.main === 'src/style-preview.cjs'
 // The 0.2.0 Web rail uses --navigation-bg; the native window also needs its resolved colors.
 const previewRailColors = { dark: '#141414', light: '#f7f7f7' }
 const previewRailCSS = Object.entries(previewRailColors).map(([theme, color]) =>
@@ -549,6 +552,7 @@ function createMatterTab() {
   }
   matterFrameView.addChildView(view)
   view.webContents.on('dom-ready', () => {
+    applyPilotBrand(view.webContents, PRODUCT_DISPLAY_NAME)
     const corners = `html { background: ${stylePreviewOnly ? previewRailColors.dark : '#202222'} !important; }
       html[data-theme='light'] { background: #f7f7f7 !important; }
       html:not([data-matter-workspace]) body { clip-path: inset(0 round ${FRAME_RADIUS}px) !important; }
@@ -951,13 +955,13 @@ async function openWebSettings() {
 }
 
 function createMenu() {
-  app.setAboutPanelOptions({ applicationName: 'Minduck Matter' })
+  app.setAboutPanelOptions({ applicationName: PRODUCT_DISPLAY_NAME })
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
         label: app.getName(),
         submenu: [
-          { role: 'about', label: '关于 Minduck Matter' },
+          { role: 'about', label: `关于 ${PRODUCT_DISPLAY_NAME}` },
           { label: '设置…', accelerator: 'CmdOrCtrl+,', click: () => void openWebSettings().catch(console.error) },
           { label: '检查更新…', click: () => void checkForDesktopUpdate() },
           { type: 'separator' },

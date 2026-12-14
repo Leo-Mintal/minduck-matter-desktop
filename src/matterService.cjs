@@ -1,6 +1,12 @@
 const DEFAULT_MATTER_ORIGIN = 'https://matter.minduck.com'
-const TEST_MATTER_ORIGIN = 'http://192.168.11.70:3001'
-const TRUSTED_HTTP_ORIGINS = new Set([TEST_MATTER_ORIGIN, 'http://192.168.11.70:8080'])
+const TEST_MATTER_ORIGIN = 'http://10.8.0.70:3001'
+const TRUSTED_HTTP_ORIGINS = new Set([
+  TEST_MATTER_ORIGIN,
+  'http://10.8.0.70:8080',
+  // Keep the earlier test deployment accepted for existing saved settings.
+  'http://192.168.11.70:3001',
+  'http://192.168.11.70:8080',
+])
 
 function normalizeMatterOrigin(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 2_048) {
@@ -46,4 +52,5 @@ module.exports = {
   isMatterWebURL,
   normalizeMatterOrigin,
   resolveMatterOrigin,
+  TEST_MATTER_ORIGIN,
 }

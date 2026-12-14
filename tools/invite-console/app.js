@@ -8,12 +8,19 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const emptyRow = $('empty-row');
   const emptyState = $('empty-state');
+  const purposeControl = $('purpose-tabs');
+  const purposeIndicator = $('purpose-indicator');
   const statusLabel = core.statusLabel;
-  const state = {
+  const initialState = () => ({
     items: [], current: null, filter: 'current', query: '', busy: false,
     loading: false, ready: false, revoking: null, editing: null, listError: false,
     nextCursor: '', authenticated: false,
-  };
+  });
+  const state = initialState();
+  const tabStates = new Map();
+  let purpose = 'desktop';
+  let contexts;
+  let sessionAdapter;
   const dateFormat = new Intl.DateTimeFormat('zh-CN', {
     month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
   });
@@ -21,11 +28,13 @@
   let issuer;
   let toastTimer;
   let listGeneration = 0;
+  let backgroundRefreshInFlight = false;
   let searchTimer;
   let noteReturnFocus;
 
   function showPassword(message = '') {
     ++listGeneration;
+    tabStates.clear();
     clearTimeout(searchTimer);
     state.authenticated = false;
     state.items = [];
@@ -68,13 +77,16 @@
     state.authenticated = true;
     $('password-gate').hidden = true;
     $('console-content').hidden = false;
+    measurePurposeIndicator();
     $('logout-button').hidden = config.mode === 'demo';
     await refreshHistory();
   }
 
   function refreshVisibleHistory() {
-    if (!state.authenticated || state.busy || state.loading || document.visibilityState !== 'visible') return;
-    void refreshHistory(false, true);
+    if (!state.authenticated || state.busy || state.loading || backgroundRefreshInFlight
+      || document.visibilityState !== 'visible') return;
+    backgroundRefreshInFlight = true;
+    void refreshHistory(false, true, { silent: true }).finally(() => { backgroundRefreshInFlight = false; });
   }
 
   window.setInterval(refreshVisibleHistory, 5000);
@@ -88,7 +100,7 @@
     $('login-button').textContent = '正在验证…';
     $('password-error').hidden = true;
     try {
-      await adapter.login($('admin-password').value);
+      await sessionAdapter.login($('admin-password').value);
       $('admin-password').value = '';
       await enterConsole();
     } catch (error) {
@@ -103,7 +115,8 @@
   $('logout-button').addEventListener('click', async () => {
     if (state.busy || state.loading || $('logout-button').disabled) return;
     $('logout-button').disabled = true;
-    try { await adapter.logout(); showPassword(); }
+    ++listGeneration;
+    try { await sessionAdapter.logout(); showPassword(); }
     catch (error) { if (!handleUnauthorized(error)) notify(error.message); }
     finally { $('logout-button').disabled = false; }
   });
@@ -132,6 +145,7 @@
   function updateControls() {
     const locked = state.busy || state.loading || !state.ready || !state.authenticated;
     $('logout-button').disabled = state.busy || state.loading;
+    document.querySelectorAll('[data-purpose]').forEach(button => { button.disabled = state.busy || !!state.revoking || !!state.editing; });
     $('generate-button').disabled = locked;
     $('copy-button').disabled = locked || state.current?.status !== 'active';
     $('refresh-button').disabled = state.busy || state.loading;
@@ -214,7 +228,7 @@
     button.dataset.action = action;
     button.dataset.id = item.id;
     button.setAttribute('aria-label', action === 'revoke-activation'
-      ? `吊销邀请码 ${item.code} 对应的设备激活资格` : `${label}邀请码 ${item.code}`);
+      ? `吊销邀请码 ${item.code} 对应的${purpose === 'desktop' ? '设备激活' : '云电脑内测'}资格` : `${label}邀请码 ${item.code}`);
     button.title = `${label} ${item.code}`;
     if (action === 'copy') {
       button.className = 'b b-icon b-sm row-copy';
@@ -302,14 +316,16 @@
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
-  async function refreshHistory(append = false, refreshLoaded = false) {
+  async function refreshHistory(append = false, refreshLoaded = false, { silent = false } = {}) {
     if (!adapter || state.busy || !state.authenticated) return;
     const generation = ++listGeneration;
     const loadedCount = state.items.length;
-    state.loading = true;
-    state.listError = false;
-    $('history-error').hidden = true;
-    renderHistory();
+    if (!silent) {
+      state.loading = true;
+      state.listError = false;
+      $('history-error').hidden = true;
+      renderHistory();
+    }
     try {
       let page = await adapter.listPage({ status: state.filter, query: state.query, cursor: append ? state.nextCursor : '' });
       if (generation !== listGeneration) return;
@@ -335,6 +351,8 @@
         displayCode(state.current?.code);
         renderCaption();
       }
+      state.listError = false;
+      $('history-error').hidden = true;
     } catch (error) {
       if (generation !== listGeneration) return;
       if (handleUnauthorized(error)) return;
@@ -342,12 +360,16 @@
       $('history-error').textContent = error.message;
       $('history-error').hidden = false;
     } finally {
-      if (generation === listGeneration) { state.loading = false; renderHistory(); }
+      if (generation === listGeneration) {
+        if (!silent) state.loading = false;
+        renderHistory();
+      }
     }
   }
 
   async function generate() {
     if (state.busy || state.loading || !state.ready) return;
+    ++listGeneration;
     state.busy = true;
     $('operation-message').textContent = '';
     $('result-caption').textContent = '正在摇码…';
@@ -408,10 +430,10 @@
     if (state.busy || state.loading || (activation
       ? item.status !== 'used' || item.activation?.status !== 'active' : item.status !== 'active')) return;
     state.revoking = { item, activation };
-    $('revoke-title').textContent = activation ? '吊销这台设备的激活资格？' : '作废这个邀请码？';
+    $('revoke-title').textContent = activation ? (purpose === 'desktop' ? '吊销这台设备的激活资格？' : '吊销此账号的云电脑内测资格？') : '作废这个邀请码？';
     $('revoke-code').textContent = item.code;
     $('revoke-effect').textContent = activation
-      ? ' 对应设备的激活资格将过期，需使用新的邀请码重新激活。原邀请码无法恢复使用。'
+      ? (purpose === 'desktop' ? ' 对应设备的激活资格将过期，需使用新的邀请码重新激活。原邀请码无法恢复使用。' : ' 对应账号将无法使用 Matter 的电脑，需使用新的云电脑内测邀请码重新激活。不影响客户端资格。')
       : ' 作废后将无法使用，此操作不可撤销。';
     $('confirm-revoke').textContent = activation ? '吊销' : '作废';
     $('revoke-error').hidden = true;
@@ -430,6 +452,7 @@
     if (state.busy || !state.revoking) return;
     const { item: target, activation } = state.revoking;
     let changed = false;
+    ++listGeneration;
     state.busy = true;
     $('revoke-error').hidden = true;
     ['confirm-revoke', 'cancel-revoke', 'close-dialog'].forEach((id) => { $(id).disabled = true; });
@@ -445,7 +468,7 @@
       $('revoke-dialog').close();
       state.revoking = null;
       changed = true;
-      notify(activation ? '设备激活资格已过期' : '邀请码已作废');
+      notify(activation ? (purpose === 'desktop' ? '设备激活资格已过期' : '云电脑内测资格已吊销') : '邀请码已作废');
       renderCaption();
     } catch (error) {
       if (handleUnauthorized(error)) return;
@@ -483,6 +506,7 @@
     event.preventDefault();
     if (state.busy || !state.editing) return;
     const target = state.editing;
+    ++listGeneration;
     state.busy = true;
     $('note-error').hidden = true;
     ['save-note', 'cancel-note', 'close-note', 'note-input'].forEach((id) => { $(id).disabled = true; });
@@ -514,6 +538,60 @@
       } else if (state.authenticated) $('note-input').focus();
     }
   }
+
+  function switchPurpose(next) {
+    if (state.busy || state.revoking || state.editing || next === purpose || !contexts?.[next]) return;
+    ++listGeneration;
+    clearTimeout(searchTimer);
+    tabStates.set(purpose, { ...state, loading: false });
+    purpose = next;
+    Object.assign(state, initialState(), tabStates.get(purpose), { authenticated: true, loading: false });
+    ({ adapter, issuer } = contexts[purpose]);
+    document.querySelectorAll('[data-purpose]').forEach(button => {
+      const selected = button.dataset.purpose === purpose;
+      button.setAttribute('aria-selected', String(selected));
+      button.classList.toggle('is-active', selected);
+      button.tabIndex = selected ? 0 : -1;
+    });
+    measurePurposeIndicator();
+    $('invite-panel').setAttribute('aria-labelledby', `purpose-${purpose}`);
+    $('purpose-description').textContent = purpose === 'desktop'
+      ? '客户端邀请码用于激活客户端设备。' : '云电脑内测邀请码绑定 Matter 账号，无需配对；与客户端邀请码分别使用。';
+    $('search-input').value = state.query;
+    $('operation-message').textContent = '';
+    displayCode(state.current?.code);
+    renderCaption();
+    renderHistory();
+    void refreshHistory(false, true);
+  }
+
+  // Match the shared SegmentedControl's measured indicator in this standalone HTML renderer.
+  function measurePurposeIndicator() {
+    const selected = purposeControl.querySelector('[aria-selected="true"]');
+    if (!selected || !purposeControl.getClientRects().length) return;
+    const controlBounds = purposeControl.getBoundingClientRect();
+    const optionBounds = selected.getBoundingClientRect();
+    purposeIndicator.style.transform = `translateX(${optionBounds.left - controlBounds.left}px)`;
+    purposeIndicator.style.width = `${optionBounds.width}px`;
+    purposeIndicator.hidden = false;
+  }
+
+  const purposeTabs = [...document.querySelectorAll('[data-purpose]')];
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(measurePurposeIndicator);
+    observer.observe(purposeControl);
+    purposeTabs.forEach(button => observer.observe(button));
+  }
+  purposeTabs.forEach((button, index) => {
+    button.addEventListener('click', () => switchPurpose(button.dataset.purpose));
+    button.addEventListener('keydown', event => {
+      const nextIndex = { ArrowRight: (index + 1) % 2, ArrowLeft: (index + 1) % 2, Home: 0, End: 1 }[event.key];
+      if (nextIndex === undefined || purposeTabs[nextIndex].disabled) return;
+      event.preventDefault();
+      purposeTabs[nextIndex].focus();
+      switchPurpose(purposeTabs[nextIndex].dataset.purpose);
+    });
+  });
 
   $('generate-button').addEventListener('click', generate);
   $('copy-button').addEventListener('click', () => {
@@ -556,21 +634,21 @@
     closeNote();
   });
   window.addEventListener('storage', (event) => {
-    if (config?.mode === 'demo' && event.key === core.DEMO_KEY) refreshHistory();
+    if (config?.mode === 'demo' && event.key === (purpose === 'desktop' ? core.DEMO_KEY : `${core.DEMO_KEY}:cloud-computer`)) refreshHistory();
   });
 
   try {
     if (!['demo', 'api'].includes(config?.mode)) throw new Error('页面模式配置不正确，请联系管理员。');
     const isDemo = config.mode === 'demo';
     $('mode-badge').lastChild.textContent = isDemo ? '演示 · 不可激活' : '发码管理';
-    adapter = isDemo
-      ? core.createDemoAdapter({ storage: localStorage, locks: navigator.locks })
-      : core.createApiAdapter({ basePath: config.apiBasePath });
-    issuer = core.createIssuer({
-      adapter, storage: sessionStorage, pendingKey: `matter:invite-console:${config.mode}:pending:v1`,
-    });
+    contexts = Object.fromEntries(['desktop', 'cloud-computer'].map(key => [key, core.createPurposeConsole({
+      purpose: key, mode: config.mode, basePath: config.apiBasePath,
+      storage: localStorage, pendingStorage: sessionStorage, locks: navigator.locks,
+    })]));
+    ({ adapter, issuer } = contexts[purpose]);
+    sessionAdapter = contexts.desktop.adapter;
     if (isDemo) void enterConsole();
-    else adapter.session().then(enterConsole).catch((error) => {
+    else sessionAdapter.session().then(enterConsole).catch((error) => {
       showPassword(error.status === 401 ? '' : error.message);
     });
   } catch (error) {

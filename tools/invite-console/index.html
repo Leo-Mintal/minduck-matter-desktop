@@ -44,6 +44,13 @@
         </form>
       </section>
       <div id="console-content" hidden>
+        <div class="segmented-control segmented-control--secondary segmented-control--default purpose-tabs" id="purpose-tabs" role="tablist" aria-label="邀请码用途">
+          <span class="segmented-control-indicator" id="purpose-indicator" aria-hidden="true" hidden></span>
+          <button class="segmented-control-option is-active" type="button" role="tab" id="purpose-desktop" data-purpose="desktop" aria-selected="true" aria-controls="invite-panel">客户端邀请码</button>
+          <button class="segmented-control-option" type="button" role="tab" id="purpose-cloud-computer" data-purpose="cloud-computer" aria-selected="false" aria-controls="invite-panel" tabindex="-1">云电脑内测邀请码</button>
+        </div>
+        <p class="purpose-description" id="purpose-description">客户端邀请码用于激活客户端设备。</p>
+        <div id="invite-panel" role="tabpanel" aria-labelledby="purpose-desktop">
         <section class="generator" aria-labelledby="generator-title">
           <h2 id="generator-title" class="sr-only">摇码</h2>
           <div class="reels-area" id="reels-area" aria-hidden="true">
@@ -90,6 +97,7 @@
         </div>
         <div class="history-pagination"><button class="b b-tertiary b-pill b-lg" id="load-more" type="button" hidden>加载更多</button></div>
       </section>
+        </div>
       </div>
     </main>
 

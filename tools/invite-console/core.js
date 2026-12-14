@@ -84,10 +84,10 @@
     return !text || item.code.toLowerCase().includes(text) || (item.note || '').toLowerCase().includes(text);
   }
 
-  function createDemoAdapter({ storage, locks, cryptoImpl = globalThis.crypto }) {
+  function createDemoAdapter({ storage, locks, cryptoImpl = globalThis.crypto, storageKey = DEMO_KEY }) {
     function read() {
       try {
-        const raw = storage.getItem(DEMO_KEY);
+        const raw = storage.getItem(storageKey);
         if (!raw) return { items: [], requests: {} };
         const data = JSON.parse(raw);
         if (!Array.isArray(data.items) || !data.requests || typeof data.requests !== 'object') throw new Error();
@@ -99,14 +99,14 @@
 
     function save(data) {
       try {
-        storage.setItem(DEMO_KEY, JSON.stringify(data));
+        storage.setItem(storageKey, JSON.stringify(data));
       } catch {
         throw new Error('无法保存演示记录，请检查浏览器存储空间及权限。');
       }
     }
 
     const exclusive = (action) => locks?.request
-      ? locks.request(DEMO_KEY, action)
+      ? locks.request(storageKey, action)
       : Promise.resolve().then(action);
 
     return {
@@ -238,6 +238,16 @@
     };
   }
 
+  function createPurposeConsole({ purpose, mode, basePath, storage, pendingStorage, locks, fetchImpl }) {
+    if (!['desktop', 'cloud-computer'].includes(purpose)) throw new Error('邀请码用途无效。');
+    const desktop = purpose === 'desktop';
+    const adapter = mode === 'demo'
+      ? createDemoAdapter({ storage, locks, storageKey: desktop ? DEMO_KEY : `${DEMO_KEY}:cloud-computer` })
+      : createApiAdapter({ basePath: desktop ? basePath : `${basePath.replace(/\/$/, '')}/cloud-computer`, fetchImpl });
+    return { adapter, issuer: createIssuer({ adapter, storage: pendingStorage,
+      pendingKey: desktop ? `matter:invite-console:${mode}:pending:v1` : `matter:invite-console:${mode}:cloud-computer:pending:v1` }) };
+  }
+
   // Single-flight plus a tab-scoped journal: reload/timeout retries reuse the same ID.
   // Actual exactly-once issuance must be implemented transactionally by the service.
   function createIssuer({ adapter, storage, pendingKey, randomUUID = createUUID }) {
@@ -264,5 +274,5 @@
   }
 
   return { ALPHABET, DEMO_KEY, MAX_NOTE_LENGTH, normalizeNote, generateCode, validateInvite, recordStatus, statusLabel, matchesFilter, matchesQuery,
-    createDemoAdapter, createApiAdapter, createIssuer };
+    createDemoAdapter, createApiAdapter, createIssuer, createPurposeConsole };
 });

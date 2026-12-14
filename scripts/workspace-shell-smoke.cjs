@@ -4,9 +4,11 @@ const os = require('node:os')
 const path = require('node:path')
 const preview = process.argv.includes('--preview')
 const visible = preview || process.argv.includes('--visible')
+const pilotBrandOnly = process.argv.includes('--pilot-brand-only')
+const pilotBrand = process.argv.includes('--pilot-brand') || pilotBrandOnly
 if (!process.versions.electron) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-workspace-smoke-'))
-  const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : [])], {
+  const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : []), ...(pilotBrand ? ['--pilot-brand'] : []), ...(pilotBrandOnly ? ['--pilot-brand-only'] : [])], {
     stdio: 'inherit', timeout: preview ? undefined : 120_000,
   })
   fs.rmSync(path.join(temporary, 'profile'), { recursive: true, force: true })
@@ -21,6 +23,10 @@ const temporary = process.argv[2]
 const root = path.resolve(__dirname, '..')
 process.env.MINDUCK_USER_DATA_DIR = path.join(temporary, 'profile')
 app.setAppPath(root)
+if (pilotBrand) {
+  app.setName('Minduck Pilot')
+  require('../package.json').productName = 'Minduck Pilot'
+}
 let settingsOpened = 0
 let access, finishActivation, accessFailure, gateShows = 0, petStarts = 0, petStops = 0
 const companion = { start: async () => {
@@ -90,7 +96,7 @@ async function run() {
   const settingsMenu = appMenu.find(item => item.label === '设置…')
   assert.ok(settingsMenu && settingsMenu.accelerator === 'CmdOrCtrl+,')
   assert.ok(appMenu.findIndex(item => item.label === '设置…') < appMenu.findIndex(item => item.label === '检查更新…'))
-  assert.ok(appMenu.some(item => item.role === 'about' && item.label === '关于 Minduck Matter'))
+  assert.ok(appMenu.some(item => item.role === 'about' && item.label === `关于 ${pilotBrand ? 'Minduck Pilot' : 'Minduck Matter'}`))
   for (const label of ['桌宠设置…', '显示桌宠', '隐藏桌宠', '完全磁盘访问授权...']) {
     assert.ok(!appMenu.some(item => item.label === label), `${label} removed`)
   }
@@ -119,11 +125,34 @@ async function run() {
       throw new Error(`Renderer probe failed: ${source.slice(0, 220)}`, { cause: error })
     } finally { clearTimeout(timeout) }
   }
+  if (pilotBrandOnly) {
+    await waitFor(() => matter.executeJavaScript('!!document.querySelector(".scope-bar .scope-brand")'), Boolean, 'upper-left brand')
+    const payload = Buffer.from(JSON.stringify({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
+    await matter.executeJavaScript(`localStorage.setItem('matter.token', 'fixture.${payload}.fixture'); localStorage.setItem('matter.coached.${user.id}', '1')`)
+    matter.reload()
+    const brand = await waitFor(() => matter.executeJavaScript(`(() => {
+      const element = document.querySelector('.scope-bar .scope-brand');
+      return element && { label: element.getAttribute('aria-label'), text: element.textContent.trim(), wordmark: getComputedStyle(element, '::before').content };
+    })()`), value => value?.label === 'Minduck Pilot' || value?.text === 'Minduck Pilot', 'Pilot header after login')
+    assert.ok(brand.label === 'Minduck Pilot' || brand.text === 'Minduck Pilot')
+    if (brand.wordmark !== 'none') assert.equal(brand.wordmark, '"Minduck Pilot"')
+    console.log('PASS: Pilot brand is visible and accessible in the freshly built Web bundle:', brand)
+    await new Promise(resolve => server.close(resolve))
+    app.quit()
+    return
+  }
   await waitFor(() => matter.executeJavaScript('!!document.querySelector(".desktop-workspace")'), Boolean, 'shared workspace')
   const payload = Buffer.from(JSON.stringify({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
   await matter.executeJavaScript(`localStorage.setItem('matter.token', 'fixture.${payload}.fixture'); localStorage.setItem('matter.coached.${user.id}', '1'); localStorage.setItem('matter.sidebars', JSON.stringify({lOpen:true}))`)
   matter.reload()
   await waitFor(() => matter.executeJavaScript('document.querySelectorAll(".desktop-workspace-navigation .fn-row").length'), value => value >= 3, 'migrated navigation')
+  if (pilotBrand) {
+    const brand = await waitFor(() => matter.executeJavaScript(`(() => {
+      const element = document.querySelector('.scope-bar .scope-brand');
+      return element && { label: element.getAttribute('aria-label'), wordmark: getComputedStyle(element, '::before').content };
+    })()`), value => value?.label === 'Minduck Pilot' && value.wordmark.includes('Minduck Pilot'), 'Pilot upper-left brand')
+    assert.deepEqual(brand, { label: 'Minduck Pilot', wordmark: '"Minduck Pilot"' })
+  }
   const window = await waitFor(() => BrowserWindow.getAllWindows().find(item => item.contentView.children.length >= 5), Boolean, 'main window')
   if (visible) window.show()
   const frames = () => window.contentView.children
@@ -297,9 +326,25 @@ async function run() {
       preferredOpen: JSON.parse(localStorage.getItem('matter.sidebars')).lOpen };
   })()`)
   window.setContentSize(2200, 900)
+  await waitFor(() => window.webContents.executeJavaScript('innerWidth'), value => value === window.getContentSize()[0],
+    'native titlebar renderer finishes resizing')
   await settle()
   assert.equal((await sidebarGeometry()).collapsed, false, 'wide conversation starts with the saved expanded sidebar')
-  await window.webContents.executeJavaScript('document.querySelector("#browser-toggle").click()')
+  // Closed-panel controls belong to the native titlebar; the browser chrome is hidden.
+  const browserEntry = await window.webContents.executeJavaScript(`(() => {
+    const button = document.querySelector('#browser-toggle');
+    const r = button?.getBoundingClientRect();
+    return { visible: !!r && r.width > 0 && r.height > 0 && getComputedStyle(button).visibility === 'visible',
+      x: r.left + r.width / 2, y: r.top + r.height / 2,
+      hit: !!r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === button };
+  })()`);
+  assert.ok(browserEntry.visible && browserEntry.hit, 'the actual top-right browser entry is visible and receives pointer input');
+  const closedLayout = require('../src/rightPanelLayout.cjs').rightPanelLayout(2200, 900, false)
+  assert.ok(browserEntry.y < closedLayout.matter.y && browserEntry.x > closedLayout.dragRegion.x + closedLayout.dragRegion.width,
+    'neither Matter nor the native drag view covers the browser entry: ' + JSON.stringify(browserEntry))
+  const point = { x: Math.round(browserEntry.x), y: Math.round(browserEntry.y) }
+  window.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 })
+  window.webContents.sendInputEvent({ type: 'mouseUp', ...point, button: 'left', clickCount: 1 })
   const opened = await panelSettled(true)
   console.log('PASS: browser opens and native panel motion settles')
   await waitFor(sidebarGeometry, value => value.collapsed, 'browser forces the sidebar to collapse even in a wide viewport')
@@ -426,8 +471,13 @@ async function run() {
   matter.sendInputEvent({type:'mouseMove',x:Math.round(tooltipAnchor.x),y:Math.round(tooltipAnchor.y)})
   await frame()
   // Keyboard focus provides the same tooltip when the off-screen test window cannot receive hover.
-  await matter.executeJavaScript(`document.querySelector('.desktop-workspace-navigation [aria-label="资产"]').focus()`)
-  await waitFor(() => matter.executeJavaScript('document.querySelector("[role=tooltip]")?.textContent'), value => value === '资产', 'shared tooltip')
+  await matter.executeJavaScript(`new Promise(resolve => setTimeout(() => {
+    document.activeElement?.blur();
+    document.querySelector('.desktop-workspace-navigation [aria-label="资产"]').focus();
+    resolve();
+  }, 100))`)
+  await waitFor(() => matter.executeJavaScript(`({text:document.querySelector('[role=tooltip]')?.textContent,
+    active:document.activeElement?.getAttribute('aria-label')})`), value => value.text === '资产', 'shared tooltip')
   const tooltip = await matter.executeJavaScript(`(() => { const r = document.querySelector('[role=tooltip]').getBoundingClientRect();
     return { left: r.left, right: r.right, width: innerWidth }; })()`)
   assert.ok(tooltip.left >= 0 && tooltip.right <= tooltip.width)
