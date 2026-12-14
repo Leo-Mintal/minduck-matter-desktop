@@ -64,17 +64,34 @@ app.whenReady().then(async () => {
     }
     if (process.env.MINDUCK_COMPANION_STARTUP_ONLY === '1') {
       const shown = value => value?.connected && value.inWindow && value.onDesktop && value.skin.figure === 'minduck-duck'
+      async function restartCompanion() {
+        await companion.stop()
+        companion = createCompanion(companionOptions)
+        await companion.start()
+        await waitFor(() => companion.status(), value => value.state === 'running', 'restarted core ready')
+      }
       await waitFor(() => companion.panel('state'), shown, 'fresh profile automatically shows the default duck')
       const config = JSON.parse(fs.readFileSync(path.join(data, 'home/companion/config.json'), 'utf8'))
       assert.equal(config.worlds['desktop-pet'].enabled, true)
       assert.equal(config.worlds['desktop-pet'].window.enabled, true)
-      await companion.stop()
-      companion = createCompanion(companionOptions)
-      await companion.start()
-      await waitFor(() => companion.status(), value => value.state === 'running', 'restarted core ready')
+      await restartCompanion()
       await waitFor(() => companion.panel('state'), shown, 'default duck automatically reappears after restart')
+      await companion.panel('hideWindow')
+      await waitFor(() => companion.panel('state'), value => value?.connected && !value.onDesktop, 'manual hide')
+      await companion.hide()
+      await companion.show({ automatic: true })
+      assert.equal((await companion.panel('state')).window.phase, 'stopped', 'reopening Matter respects manual hide')
+      await restartCompanion()
+      assert.equal((await companion.panel('state')).window.phase, 'stopped', 'restart respects manual hide')
+      await companion.show()
+      await waitFor(() => companion.panel('state'), shown, 'explicit show clears manual hide')
+      await companion.hide()
+      await companion.show({ automatic: true })
+      await waitFor(() => companion.panel('state'), shown, 'temporary window closure still allows automatic restore')
+      await restartCompanion()
+      await waitFor(() => companion.panel('state'), shown, 'explicit show persists after restart')
       assert.equal(BrowserWindow.getAllWindows().length, 0, 'startup does not open settings')
-      console.log('PASS: fresh profile and restart automatically show the bundled default duck without manual show or settings')
+      console.log('PASS: fresh profile, manual hide and explicit show survive reopening Matter and restarting Core')
       return
     }
     if (process.env.MINDUCK_COMPANION_SUIT_POSE_ONLY === '1') {

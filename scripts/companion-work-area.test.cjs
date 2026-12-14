@@ -87,6 +87,22 @@ test('macOS pet uses one transparent work-area BrowserWindow at rest and through
   assert.deepEqual(plain(win.getBounds()), primary.workArea)
 })
 
+test('the native host reports a missed hide event once and releases the mouse', async () => {
+  const f = await fixture()
+  f.win.emit('ready-to-show')
+  f.emit('pet:interactive', true)
+  assert.equal(f.win.ignoreMouse, false)
+  f.win.hide = () => { f.win.visible = false }
+  f.emit('pet:hide')
+  const poll = f.intervals.find(timer => timer.ms === 100)
+  poll.callback()
+  poll.callback()
+  assert.equal(f.win.ignoreMouse, true)
+  assert.deepEqual(f.sent.filter(([channel]) => channel === 'pet:shown'), [
+    ['pet:shown', true], ['pet:shown', false],
+  ])
+})
+
 test('display migration, work-area changes and removal use native screen coordinates', async () => {
   const f = await fixture()
   f.point({ x: -600, y: -400 })

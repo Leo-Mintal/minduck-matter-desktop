@@ -50,7 +50,15 @@ function createCompanion(options = {}) {
   }
 
   const settings = createCompanionSettings({ electron, root, core, panel, getLanguage: () => language })
-  core.on('ready', (state) => { language = state.language ?? language; settings.load() })
+  let showWhenReady = false
+  core.on('ready', (state) => {
+    language = state.language ?? language
+    settings.load()
+    if (showWhenReady && !stopped) {
+      showWhenReady = false
+      void show().catch(console.error)
+    }
+  })
   core.on('language', (next) => { language = next; settings.load() })
   core.on('open', (route) => settings.open(route))
   core.on('hide', () => settings.close())
@@ -61,14 +69,14 @@ function createCompanion(options = {}) {
   })
   core.on('browse', (url) => { if (url.startsWith('https://auth.openai.com/')) void electron.shell.openExternal(url) })
 
-  async function show() {
+  async function show({ automatic = false } = {}) {
     if (stopped) return
-    if (core.state === 'failed' || core.state === 'stopped') { await start(); return }
-    const state = await panel('state')
-    if (!state?.connected || !state?.onDesktop) {
-      await panel('closeWindow')
-      await panel('openWindow')
+    if (!core.port) {
+      if (!automatic) showWhenReady = true
+      if (core.state === 'failed' || core.state === 'stopped') await start()
+      return
     }
+    await panel(automatic ? 'restoreWindow' : 'openWindow')
   }
 
   async function stop() {

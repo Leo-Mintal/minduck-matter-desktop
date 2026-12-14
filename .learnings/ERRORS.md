@@ -1826,3 +1826,10 @@ Require exactly one standalone `.minduck-content` rule, validate its padding and
 ## 2026-12-11 — Temporary index cleanup command was blocked
 
 - The first pre-commit hook fixture invocation was rejected before execution because its cleanup used `rm`. Re-ran the test with exact-path `unlink`, which removed the task-created temporary index; the hook correctly blocked the staged `AGENTS.md` fixture.
+
+## 2026-12-14 — Companion visibility regression
+
+- The native menu probe reproduced a replacement pet process after manual hide and Matter activation. A subsequent run timed out opening the context menu. Wait for the figure to settle before sampling the click target, as the existing menu layout probe does. Check the native process and automatic restore after main-window closure.
+- The window host lives in `src/window-host.ts` in the vendored pet runtime. The desktop Web overlay exists only in the local packaging workspace.
+- After the menu click, the renderer sometimes received no native visibility event. Record the explicit action independently and reconcile actual visibility on the existing native cursor check. The real context menu probe then passed.
+- The restricted test environment denied loopback listeners with `EPERM`. All 95 companion and workspace tests passed with local listeners available. The focused startup and native context menu probes both passed with disposable profiles.

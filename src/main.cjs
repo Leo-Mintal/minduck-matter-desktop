@@ -959,6 +959,10 @@ function createMenu() {
         submenu: [
           { role: 'about', label: '关于 Minduck Matter' },
           { label: '设置…', accelerator: 'CmdOrCtrl+,', click: () => void openWebSettings().catch(console.error) },
+          { label: '显示桌宠', click: () => {
+            if (!businessAllowed) { activationGate?.show(); return }
+            void companion?.show().catch(console.error)
+          } },
           { label: '检查更新…', click: () => void checkForDesktopUpdate() },
           { type: 'separator' },
           { label: '配置 Matter 服务地址...', click: openMatterServiceSettings },
@@ -1220,7 +1224,7 @@ app.whenReady().then(async () => {
     if (!businessAllowed) { activationGate.show(); return }
     if (!mainWindow || mainWindow.isDestroyed()) createWindow()
     else mainWindow.show()
-    void companion?.show().catch(console.error)
+    void companion?.show({ automatic: true }).catch(console.error)
   })
   await desktopAccess.start()
 })

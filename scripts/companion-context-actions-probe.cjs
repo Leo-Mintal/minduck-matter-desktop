@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 
 module.exports = async function probeContextActions({ companion, client, evaluate, waitFor }) {
   const exceptions=[]
@@ -14,7 +16,9 @@ module.exports = async function probeContextActions({ companion, client, evaluat
     buttons:type==='mousePressed'?(button==='right'?2:1):0,clickCount:type==='mouseMoved'?0:1,
   })
   async function openPetMenu() {
-    const point=await waitFor(()=>evaluate('contextMenuLayout?.hit?.[0]'),Boolean,'native pet hit target')
+    const point = await waitFor(() => evaluate(`contextMenuLayout && !contextMenuLayout.moving &&
+      !contextMenuLayout.pressing && !['drag','air','land'].includes(contextMenuLayout.mode) &&
+      contextMenuLayout.hit?.[0]`), Boolean, 'stationary native pet hit target')
     await mouse('mouseMoved',point)
     for(const type of ['mousePressed','mouseReleased'])await mouse(type,point,'right')
     await waitFor(()=>evaluate('!document.getElementById("menu").hidden'),Boolean,'native right-click menu')
@@ -38,6 +42,9 @@ module.exports = async function probeContextActions({ companion, client, evaluat
   await waitFor(()=>companion.getSettingsWindow(),value=>!value,'settings closes normally')
   await openPetMenu()
   await clickPetMenu('hide')
+  const configFile = path.join(companion.status().dataDir, 'home/companion/config.json')
+  const windowEnabled = () => JSON.parse(fs.readFileSync(configFile, 'utf8')).worlds['desktop-pet'].window.enabled
+  await waitFor(windowEnabled, value => value === false, 'right-click persists the hide choice')
   const hidden=await waitFor(()=>companion.panel('state'),value=>value?.connected && !value.onDesktop,'right-click hides only the pet window')
     .catch(async error=>{
       const state=await companion.panel('state');
@@ -47,7 +54,12 @@ module.exports = async function probeContextActions({ companion, client, evaluat
     })
   assert.equal(hidden.skin.figure,'minduck-duck')
   assert.equal(companion.status().state,'running','hiding does not stop Core or the main client')
+  await companion.show({ automatic: true })
+  const activated = await companion.panel('state')
+  assert.equal(activated.window.pid, hidden.window.pid, 'activating Matter keeps the hidden pet window')
+  assert.equal(activated.onDesktop, false)
   await companion.show()
   await waitFor(()=>companion.panel('state'),value=>value?.connected && value.onDesktop,'hidden pet can be shown again')
+  assert.equal(windowEnabled(), true, 'showing the pet restores the saved window preference')
   console.log('PASS: native right-click menu opens the integrated pet settings and hides/reopens only the pet without stopping Core')
 }
