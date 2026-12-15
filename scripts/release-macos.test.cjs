@@ -94,8 +94,8 @@ test('packaging output keeps installers, sidecars and manifests inside their own
     const notesFile = notes ? path.join(stage, 'release-notes.md') : ''
     if (notesFile) fs.writeFileSync(notesFile, notes + '\n')
     const result = spawnSync('bash', ['-c', outputScript], { encoding: 'utf8', env: {
-      ...process.env, project_dir: project, version, stage_dir: stage, script_dir: __dirname,
-      artifact: dmg, update_archive: zip, artifact_prefix: 'MinduckMatter', sign_release: '0',
+      ...process.env, project_dir: path.join(project, 'checkout'), matter_root: project, version, stage_dir: stage, script_dir: __dirname,
+      artifact: dmg, update_archive: zip, sign_release: '0',
       MINDUCK_MACOS_TEST_BUILD_NAME: testBuild,
       release_notes_file: notesFile,
     } })
@@ -291,4 +291,20 @@ test('cleanup requires both current manifests and deletes only strictly older re
   assert.equal(fs.readFileSync(path.join(directory, nestedDirectory, 'keep'), 'utf8'), 'fixture')
   assert.equal(hash('latest-mac.yml'), yamlChecksum)
   assert.equal(hash('latest.json'), jsonChecksum)
+})
+
+test('linked checkouts resolve installers to the main checkout even with spaces', t => {
+  const { matterRoot } = require('./matter-root.cjs')
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'matter root-')))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const root = path.join(dir, 'main checkout')
+  const linked = path.join(dir, 'second checkout')
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+  git('init', root)
+  git('-C', root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.org',
+    'commit', '--allow-empty', '-m', 'Fixture')
+  git('-C', root, 'worktree', 'add', '--detach', linked)
+  assert.equal(matterRoot(linked), root)
+  assert.equal(matterRoot(root), root)
+  assert.equal(matterRoot(dir), dir)
 })

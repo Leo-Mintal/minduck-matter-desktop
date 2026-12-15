@@ -1,4 +1,5 @@
 node_modules/
+/.worktrees/
 
 /build/
 
@@ -13,6 +14,8 @@ __pycache__/
 .env.*
 !.env.example
 
+/.learnings/
+
 # Apple signing and notarization secrets must stay outside the repository.
 AuthKey_*.p8
 *.p12
@@ -21,3 +24,8 @@ AuthKey_*.p8
 # The pinned Coopanion runtime includes its own upstream dependencies.
 !vendor/coopanion/runtime/node_modules/
 !vendor/coopanion/runtime/node_modules/**
+
+AGENTS.md
+CLAUDE.md
+
+docs/

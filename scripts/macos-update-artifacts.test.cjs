@@ -33,17 +33,13 @@ test('final manifest covers final stapled DMG bytes and the unchanged update ZIP
   assert.throws(() => verifyUpdateArtifacts(root, manifest, version), /校验失败/)
 })
 
-test('standalone product packages can keep their own installer names', t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-pilot-manifest-'))
+test('Matter refuses another product even when a caller supplies its prefix', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-other-product-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-  const version = '0.1.19', prefix = 'MinduckPilot'
-  const zip = `${prefix}-${version}-arm64.zip`, dmg = `${prefix}-${version}-arm64.dmg`
-  fs.writeFileSync(path.join(root, zip), 'pilot zip')
-  fs.writeFileSync(path.join(root, dmg), 'pilot dmg')
   const manifest = path.join(root, 'latest-mac.yml')
-  fs.writeFileSync(manifest, JSON.stringify({ version, files: [] }))
-  refreshUpdateManifest(root, version, undefined, prefix)
-  assert.deepEqual(readUpdateManifest(manifest, prefix).files.map(file => file.url), [zip, dmg])
-  assert.equal(verifyUpdateArtifacts(root, manifest, version, prefix).version, version)
-  assert.throws(() => readUpdateManifest(manifest), /无效/)
+  const version = '0.1.20'
+  const file = { url: 'OtherApp-0.1.20-arm64.zip', size: 3,
+    sha512: crypto.createHash('sha512').update('zip').digest('base64') }
+  fs.writeFileSync(manifest, JSON.stringify({ version, files: [file] }))
+  assert.throws(() => readUpdateManifest(manifest, 'OtherApp'), /地址无效/)
 })

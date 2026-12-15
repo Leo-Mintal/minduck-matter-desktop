@@ -520,16 +520,6 @@
       "upstreamSha256": "e7ec018f73e8a0d0564407e550710800002cf186a71ce03fba2fb178010ce6bf",
       "integratedSha256": "604d015afff52c1a052c3ba568a1d8937bebf04c86f75f549ef7556421fae50e",
       "reason": "Reconcile native visibility and release the mouse when a hide event is missed during menu focus changes."
-    },
-    {
-      "file": "core/seed.ts",
-      "integratedSha256": "109ff5de836d35712447bdcbfe51f66c1ad2b82974f3a3e6dcefb695cfc3fe84",
-      "reason": "Pilot-only fixed Suit Duck seed migrates existing ordinary-duck preferences while preserving all other settings; standard Matter defaults remain unchanged."
-    },
-    {
-      "file": "node_modules/cortico-world-desktop-pet/src/definition.ts",
-      "integratedSha256": "a8de01dcec31cb14bd12ad0ec6550647c1dd0c78722a687accaca28f09439fff",
-      "reason": "Pilot-only live figure policy pins Suit Duck across skin selection, partial preference writes and config reloads; standard Matter skin choices remain unchanged."
     }
   ]
 }

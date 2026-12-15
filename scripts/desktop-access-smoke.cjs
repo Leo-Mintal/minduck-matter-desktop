@@ -47,7 +47,7 @@ app.whenReady().then(async () => {
   const result = { passed: true, nativeAppKitPrompt: true, htmlWindows: BrowserWindow.getAllWindows().length,
     eventLoopTicks: timerTicks, policyChecks, starts, consumes, quits, interaction: process.env.MATTER_NATIVE_PROMPT_INTERACTIVE === '1' }
   const { version } = require('../package.json')
-  const evidence = path.join(__dirname, '../release', version, 'metadata', 'invite-activation-smoke')
+  const evidence = path.join(require('./matter-root.cjs').matterRoot(), 'release', version, 'metadata', 'invite-activation-smoke')
   fs.mkdirSync(evidence, { recursive: true })
   fs.writeFileSync(path.join(evidence, 'gate-smoke.json'), JSON.stringify(result, null, 2) + '\n')
   console.log(JSON.stringify(result))

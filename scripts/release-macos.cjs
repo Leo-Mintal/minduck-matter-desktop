@@ -18,7 +18,8 @@ const {
 
 const PROJECT_DIR = path.resolve(__dirname, '..')
 const PACKAGE_JSON = path.join(PROJECT_DIR, 'package.json')
-const RELEASE_DIR = path.join(PROJECT_DIR, 'release')
+const { matterRoot } = require('./matter-root.cjs')
+const RELEASE_DIR = path.join(matterRoot(), 'release')
 const REMOTE_RELEASE_DIR = '/root/minduck-matter-download/releases'
 const REMOTE_USER = 'root'
 const REMOTE_HOST = '124.70.149.30'
@@ -248,6 +249,12 @@ function publish(requestedVersion, { uploadOnly = false } = {}) {
   if (requestedVersion !== undefined) parseVersion(requestedVersion)
   if (process.env.MINDUCK_MACOS_SIGN === '0') throw new Error('对外发布必须启用签名和公证')
   const packageJson = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8'))
+  if (uploadOnly) {
+    const { dmgPath, zipPath, manifestPath } = localReleasePaths(packageJson.version)
+    for (const file of [dmgPath, zipPath, manifestPath]) {
+      if (!fs.existsSync(file)) throw new Error(`无法上传，缺少 ${file}。请先生成完整的已公证 Matter 安装包。`)
+    }
+  }
   const remote = remoteLatestRelease()
   const version = selectReleaseVersion({ currentVersion: packageJson.version, latestVersion: remote.version,
     requestedVersion, uploadOnly })

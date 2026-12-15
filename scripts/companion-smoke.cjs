@@ -21,8 +21,6 @@ const { app, BrowserWindow } = require('electron')
 const { createCompanion } = require('../src/companion/index.cjs')
 const temporary = process.argv[2]
 app.setPath('userData', path.join(temporary, 'profile'))
-const pilotOnly = process.env.MINDUCK_COMPANION_PILOT_ONLY === '1'
-if (pilotOnly) app.setName('Minduck Pilot')
 let companion
 let timeout
 const waitFor = async (read, predicate, label) => {
@@ -52,51 +50,14 @@ app.whenReady().then(async () => {
     const companionOptions = { dataDir: data, onMatterAction: (action, target) => onMatterAction(action, target),
       hostCommand: [process.execPath, project, '--minduck-companion-host',
         `--companion-runtime=${runtime}`, `--companion-data=${data}`,
-        ...actionsOnly || tasksOnly || qaOnly || windowOnly || pilotOnly ? ['--remote-debugging-port=0'] : []] }
+        ...actionsOnly || tasksOnly || qaOnly || windowOnly ? ['--remote-debugging-port=0'] : []] }
     companion = createCompanion(companionOptions)
     await companion.start()
     await waitFor(() => companion.status(), (state) => state.state === 'running', 'core ready')
     assert.equal(BrowserWindow.getAllWindows().length, 0, 'settings must not open automatically')
     const state = await waitFor(() => companion.panel('state'), (value) => value?.connected, 'official pet host connects')
-    assert.equal(state.skin.figure, pilotOnly ? 'minduck-suit-duck' : 'minduck-duck')
+    assert.equal(state.skin.figure, 'minduck-duck')
     assert.equal(state.window.source, 'CORTICO_DESKTOP_PET_HOST')
-    if (pilotOnly) {
-      const shown = value => value?.connected && value.inWindow && value.onDesktop && value.skin.figure === 'minduck-suit-duck'
-      await waitFor(() => companion.panel('state'), shown, 'Pilot automatically shows Suit Duck')
-      const response = await fetch(new URL('/api/skin', state.url), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skin: { ...state.skin, figure: 'minduck-duck' } }) })
-      assert.ok(response.ok, 'exercise an ordinary-duck selection through the real pet API')
-      assert.equal((await companion.panel('state')).skin.figure, 'minduck-suit-duck', 'Pilot keeps Suit Duck after a live selection')
-      assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'home/companion/config.json'), 'utf8')).worlds['desktop-pet'].skin.figure,
-        'minduck-suit-duck', 'the live selection persists Suit Duck')
-      await companion.stop()
-      const file = path.join(data, 'home/companion/config.json')
-      const config = JSON.parse(fs.readFileSync(file, 'utf8'))
-      config.worlds['desktop-pet'].skin.figure = 'minduck-duck'
-      fs.writeFileSync(file, JSON.stringify(config))
-      companion = createCompanion(companionOptions)
-      await companion.start()
-      const restarted = await waitFor(() => companion.panel('state'), shown, 'existing ordinary-duck profile restarts with Suit Duck')
-      const { DevToolsClient, devToolsPort } = require('./devtools-test-client.cjs')
-      const port = await devToolsPort(path.join(data, 'pet-window'))
-      const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
-      const target = targets.find(item => item.type === 'page' && item.url.split('#')[0] === restarted.url)
-      assert.ok(target, 'the real native pet page is available')
-      const client = new DevToolsClient(target.webSocketDebuggerUrl)
-      try {
-        await waitFor(() => client.send('Runtime.evaluate', { returnByValue: true,
-          expression: "document.querySelector('iframe.figure-frame')?.getAttribute('src')" }),
-        value => value.result?.value === '/figure-frame?pack=minduck-suit-duck', 'native page loads the Suit Duck sandbox')
-        const evidence = process.env.MINDUCK_COMPANION_PILOT_EVIDENCE
-        if (evidence) {
-          await new Promise(resolve => setTimeout(resolve, 500))
-          const shot = await client.send('Page.captureScreenshot', { format: 'png', fromSurface: true })
-          fs.writeFileSync(evidence, Buffer.from(shot.data, 'base64'))
-        }
-      } finally { client.close() }
-      console.log('PASS: Pilot shows Suit Duck on fresh startup, after live skin changes, and when restarting an existing ordinary-duck profile')
-      return
-    }
     if (windowOnly) {
       await require('./companion-window-probe.cjs')({ companion, data, state, waitFor })
       return

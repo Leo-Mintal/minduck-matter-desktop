@@ -6,7 +6,6 @@ const {
   isMatterConversationURL,
   normalizeMatterOrigin,
   resolveMatterOrigin,
-  TEST_MATTER_ORIGIN,
 } = require('../src/matterService.cjs')
 
 test('uses the packaged production origin unless an override is configured', () => {
@@ -17,12 +16,8 @@ test('uses the packaged production origin unless an override is configured', () 
 })
 
 test('accepts HTTPS origins, loopback HTTP origins, and the exact packaged HTTP test origins', () => {
-  assert.equal(TEST_MATTER_ORIGIN, 'http://10.8.0.70:3001')
   assert.equal(normalizeMatterOrigin(' https://matter.example.com/ '), 'https://matter.example.com')
   assert.equal(normalizeMatterOrigin('http://127.0.0.1:3001'), 'http://127.0.0.1:3001')
-  assert.equal(normalizeMatterOrigin('http://10.8.0.70:3001/'), 'http://10.8.0.70:3001')
-  assert.equal(normalizeMatterOrigin('http://10.8.0.70:8080/'), 'http://10.8.0.70:8080')
-  // Existing saved settings from the previous test deployment remain valid.
   assert.equal(normalizeMatterOrigin('http://192.168.11.70:3001/'), 'http://192.168.11.70:3001')
   assert.equal(normalizeMatterOrigin(' http://192.168.11.70:8080/ '), 'http://192.168.11.70:8080')
   assert.equal(resolveMatterOrigin('http://192.168.11.70:8080', null), 'http://192.168.11.70:8080')

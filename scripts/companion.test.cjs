@@ -68,12 +68,12 @@ test('vendor defaults use the ordinary duck and preserve explicit setup isolated
   assert.doesNotMatch(main, /pet:drag|PET_WINDOW_SIZE|function createPetWindow/)
 })
 
-function seedProfile(home, env = process.env) {
+function seedProfile(home) {
   const root = path.resolve(__dirname, '../vendor/coopanion/runtime')
   execFileSync(process.execPath, ['--import', path.join(root, 'node_modules/tsx/dist/loader.mjs'),
     '--import', path.join(root, 'build/cortico/src/extensions/runtime.ts'),
     '--input-type=module', '-e', 'const {seed}=await import(process.argv[1]);seed(process.argv[2],"zh")',
-    pathToFileURL(path.join(root, 'core/seed.ts')).href, home], { cwd: root, timeout: 15000, env })
+    pathToFileURL(path.join(root, 'core/seed.ts')).href, home], { cwd: root, timeout: 15000 })
   return path.join(home, 'companion/config.json')
 }
 
@@ -101,23 +101,6 @@ test('seeding again preserves explicit existing visibility and character choices
     config.worlds['desktop-pet'].roam = 'free'
     fs.writeFileSync(file, JSON.stringify(config))
     seedProfile(home)
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), config)
-  } finally { fs.rmSync(home, { recursive: true, force: true }) }
-})
-
-test('Pilot pins Suit Duck for fresh and existing profiles while preserving other settings', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'companion-pilot-suit-'))
-  const env = { ...process.env, MINDUCK_COMPANION_FIXED_FIGURE: 'minduck-suit-duck' }
-  try {
-    const file = seedProfile(home, env)
-    let config = JSON.parse(fs.readFileSync(file, 'utf8'))
-    assert.equal(config.worlds['desktop-pet'].skin.figure, 'minduck-suit-duck')
-    config.worlds['desktop-pet'].skin.figure = 'minduck-duck'
-    config.worlds['desktop-pet'].window = { enabled: false, scale: 1.25 }
-    config.worlds['desktop-pet'].roam = 'off'
-    fs.writeFileSync(file, JSON.stringify(config))
-    seedProfile(home, env)
-    config.worlds['desktop-pet'].skin.figure = 'minduck-suit-duck'
     assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), config)
   } finally { fs.rmSync(home, { recursive: true, force: true }) }
 })

@@ -24,7 +24,10 @@ cleanup() {
 }
 trap cleanup EXIT
 electron_dist="$project_dir/node_modules/electron/dist"
-default_web_source="$project_dir/../minduck-matter-web-prod"
+matter_root="$(node "$script_dir/matter-root.cjs" "$project_dir")"
+# Matter releases always belong to the main Matter checkout, including when
+# this script is invoked from another Matter worktree. Pilot has its own output.
+default_web_source="$matter_root/../minduck-matter-web-prod"
 web_dev_ref="dev"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -59,78 +62,31 @@ if [[ ! -x "$project_dir/node_modules/.bin/electron-builder" || ! -d "$electron_
 fi
 
 version="$(node -p "require('$project_dir/package.json').version")"
-if [[ -n "${MINDUCK_PRODUCT_NAME:-}" ]]; then
-  product_name="$MINDUCK_PRODUCT_NAME"
-else
-  product_name="$(node -p "require('$project_dir/package.json').build.productName")"
-fi
-artifact_prefix="${MINDUCK_ARTIFACT_PREFIX:-MinduckMatter}"
-if [[ ! "$product_name" =~ ^[A-Za-z0-9][A-Za-z0-9[:space:]_-]*$ ]]; then
-  echo "MINDUCK_PRODUCT_NAME must be a simple application name." >&2
-  exit 1
-fi
-if [[ ! "$artifact_prefix" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ || "$artifact_prefix" == *..* ]]; then
-  echo "MINDUCK_ARTIFACT_PREFIX must be a simple file-name prefix." >&2
-  exit 1
-fi
 node -e 'require(process.argv[1]).parseVersion(process.argv[2])' "$project_dir/src/updateCheck.cjs" "$version"
 test_build_name="${MINDUCK_MACOS_TEST_BUILD_NAME:-}"
-disable_desktop_updates="${MINDUCK_DISABLE_DESKTOP_UPDATES:-0}"
-if [[ "$disable_desktop_updates" != "0" && "$disable_desktop_updates" != "1" ]]; then
-  echo "MINDUCK_DISABLE_DESKTOP_UPDATES must be 0 or 1." >&2
-  exit 1
-fi
-if [[ "$disable_desktop_updates" == "1" && "$product_name" != "Minduck Pilot" ]]; then
-  echo "MINDUCK_DISABLE_DESKTOP_UPDATES=1 is reserved for Minduck Pilot packages." >&2
-  exit 1
-fi
 if [[ -n "$test_build_name" ]]; then
   if [[ ! "$test_build_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ || "$test_build_name" == *..* ]]; then
     echo "MINDUCK_MACOS_TEST_BUILD_NAME must be a simple build name." >&2
     exit 1
   fi
-  release_dir="$project_dir/release/$version/tests/$test_build_name"
+  release_dir="$matter_root/release/$version/tests/$test_build_name"
 else
-  release_dir="$project_dir/release/$version"
+  release_dir="$matter_root/release/$version"
 fi
 metadata_dir="$release_dir/metadata"
 activation_profile="${MINDUCK_DESKTOP_ACCESS_PROFILE:-}"
-shell_test_origin="${MINDUCK_SHELL_TEST_ORIGIN:-}"
-if [[ -n "$shell_test_origin" ]]; then
-  if [[ -z "$test_build_name" && "$product_name" != "Minduck Pilot" ]]; then
-    echo "MINDUCK_SHELL_TEST_ORIGIN is available only for named tests or Minduck Pilot packages." >&2
-    exit 1
-  fi
-  if ! shell_test_origin="$(node -e 'const service = require(process.argv[1]); const origin = service.normalizeMatterOrigin(process.argv[2]); if (origin !== service.TEST_MATTER_ORIGIN) process.exit(1); process.stdout.write(origin)' "$project_dir/src/matterService.cjs" "$shell_test_origin" 2>/dev/null)"; then
-    echo "MINDUCK_SHELL_TEST_ORIGIN must be the current Web test-service origin." >&2
-    exit 1
-  fi
-fi
 if [[ "${MINDUCK_DESKTOP_ACCESS_REQUIRED:-0}" == "1" && -z "$activation_profile" ]]; then
   echo "Desktop activation release requires MINDUCK_DESKTOP_ACCESS_PROFILE (macOS Developer ID profile)." >&2
   exit 1
 fi
-artifact="${artifact_prefix}-${version}-arm64.dmg"
-update_archive="${artifact_prefix}-${version}-arm64.zip"
+artifact="MinduckMatter-${version}-arm64.dmg"
+update_archive="MinduckMatter-${version}-arm64.zip"
 release_notes_file=""
 if [[ -z "$test_build_name" ]]; then
   release_notes_file="$stage_dir/release-notes.md"
   node "$script_dir/release-notes.cjs" "$project_dir/CHANGELOG.md" "$version" > "$release_notes_file"
 fi
 sign_release="${MINDUCK_MACOS_SIGN:-1}"
-notarize_release="${MINDUCK_MACOS_NOTARIZE:-$sign_release}"
-if [[ "$sign_release" != "0" && "$sign_release" != "1" ]]; then
-  echo "MINDUCK_MACOS_SIGN must be 0 or 1." >&2
-  exit 1
-fi
-if [[ "$notarize_release" != "0" && "$notarize_release" != "1" ]]; then
-  echo "MINDUCK_MACOS_NOTARIZE must be 0 or 1." >&2
-  exit 1
-fi
-if [[ "$notarize_release" == "1" && "$sign_release" != "1" ]]; then
-  echo "A notarized macOS build must also be signed." >&2
-  exit 1
-fi
 if [[ -n "$activation_profile" && "$sign_release" != "1" ]]; then
   echo "A desktop activation provisioning profile requires a signed macOS build." >&2
   exit 1
@@ -169,11 +125,9 @@ case "$sign_release" in
       exit 1
     fi
 
-    if [[ "$notarize_release" == "1" ]]; then
-      if ! xcrun notarytool history "${notary_args[@]}" >/dev/null; then
-        echo "Could not validate notarization credentials. Configure the Keychain profile or explicit MINDUCK_NOTARY_KEY_* credentials." >&2
-        exit 1
-      fi
+    if ! xcrun notarytool history "${notary_args[@]}" >/dev/null; then
+      echo "Could not validate notarization credentials. Configure the Keychain profile or explicit MINDUCK_NOTARY_KEY_* credentials." >&2
+      exit 1
     fi
     ;;
   *)
@@ -243,8 +197,8 @@ else
   fi
   web_commit="$(git -C "$web_checkout" rev-parse HEAD)"
   echo "Building Matter Web $web_dev_ref at $web_commit"
-  node "$script_dir/desktop-web-overlay.cjs" "$web_checkout"
 
+  node "$script_dir/desktop-web-overlay.cjs" "$web_checkout"
   (
     cd "$web_checkout"
     "${pnpm_cmd[@]}" install --frozen-lockfile
@@ -252,6 +206,7 @@ else
 
   MINDUCK_WEB_DIST="" MINDUCK_WEB_SOURCE="$web_checkout" "${pnpm_cmd[@]}" run build:web
 fi
+
 node "$script_dir/desktop-web-overlay.cjs" --verify "$project_dir/web-dist"
 
 # Regenerate the application icon used by the macOS bundle.
@@ -272,18 +227,7 @@ builder_args=(
   never
   "--config.directories.output=$stage_dir"
   "--config.electronDist=$electron_dist"
-  "--config.productName=$product_name"
-  "--config.extraMetadata.productName=$product_name"
-  "--config.mac.artifactName=${artifact_prefix}-\${version}-\${arch}.\${ext}"
 )
-
-if [[ -n "$shell_test_origin" ]]; then
-  builder_args+=("--config.extraMetadata.shellTestOrigin=$shell_test_origin")
-fi
-
-if [[ "$disable_desktop_updates" == "1" ]]; then
-  builder_args+=(--config.extraMetadata.desktopUpdatesDisabled=true)
-fi
 
 if [[ -n "$activation_profile" ]]; then
   activation_entitlements="$stage_dir/desktop-access-entitlements.plist"
@@ -295,17 +239,12 @@ if [[ "$sign_release" == "1" ]]; then
   # electron-builder 26 identifies the certificate type itself and expects
   # only the organization/team qualifier here, not the Developer ID prefix.
   builder_identity="${identity#Developer ID Application: }"
-  builder_args+=("--config.mac.identity=$builder_identity")
-  if [[ "$notarize_release" == "1" ]]; then
-    builder_args+=(--config.mac.notarize=true)
-  else
-    builder_args+=(--config.mac.notarize=false)
-  fi
+  builder_args+=("--config.mac.identity=$builder_identity" --config.mac.notarize=true)
 else
   builder_args+=(--config.mac.identity=null --config.mac.notarize=false)
 fi
 
-if [[ "$sign_release" == "1" && "$notarize_release" == "1" ]]; then
+if [[ "$sign_release" == "1" ]]; then
   # Let electron-builder notarize and staple the app before constructing the DMG.
   # Use only the explicitly validated credentials, never inherited Apple credentials.
   env -u APPLE_ID -u APPLE_APP_SPECIFIC_PASSWORD -u APPLE_TEAM_ID \
@@ -322,30 +261,24 @@ if [[ ! -f "$stage_dir/$artifact" || ! -f "$stage_dir/$artifact.blockmap" || ! -
 fi
 
 if [[ "$sign_release" == "1" ]]; then
-  app_bundle="$(find "$stage_dir" -type d -name "$product_name.app" -print -quit)"
+  app_bundle="$(find "$stage_dir" -type d -name 'Minduck Matter.app' -print -quit)"
   if [[ -z "$app_bundle" ]]; then
     echo "Electron Builder did not produce the expected application bundle." >&2
     exit 1
   fi
 
   codesign --verify --deep --strict --verbose=2 "$app_bundle"
-  if [[ "$notarize_release" == "1" ]]; then
-    xcrun stapler validate "$app_bundle"
-    if command -v syspolicy_check >/dev/null 2>&1; then
-      syspolicy_check distribution "$app_bundle"
-    fi
+  xcrun stapler validate "$app_bundle"
+  if command -v syspolicy_check >/dev/null 2>&1; then
+    syspolicy_check distribution "$app_bundle"
   fi
   codesign --force --timestamp --sign "$identity" "$stage_dir/$artifact"
   codesign --verify --strict --verbose=2 "$stage_dir/$artifact"
-  if [[ "$notarize_release" == "1" ]]; then
-    xcrun notarytool submit "$stage_dir/$artifact" "${notary_args[@]}" --wait
-    xcrun stapler staple "$stage_dir/$artifact"
-    xcrun stapler validate "$stage_dir/$artifact"
-  else
-    echo "The signed test package is not notarized."
-  fi
+  xcrun notarytool submit "$stage_dir/$artifact" "${notary_args[@]}" --wait
+  xcrun stapler staple "$stage_dir/$artifact"
+  xcrun stapler validate "$stage_dir/$artifact"
 
-  # Signing and stapling change DMG bytes; the delta map must cover the final image.
+  # Stapling changes the DMG bytes; the delta map must cover the final image.
   node - "$stage_dir/$artifact" <<'NODE'
 const path = require('node:path')
 const { createRequire } = require('node:module')
@@ -362,7 +295,7 @@ buildBlockMap(file, 'gzip', `${file}.blockmap`).then(({ size }) => {
 NODE
 fi
 
-node "$script_dir/macos-update-artifacts.cjs" "$stage_dir" "$version" "${release_notes_file:-}" "$artifact_prefix"
+node "$script_dir/macos-update-artifacts.cjs" "$stage_dir" "$version" "${release_notes_file:-}"
 
 if [[ -n "${release_notes_file:-}" ]]; then
   mv "$release_notes_file" "$metadata_dir/release-notes.md"
@@ -391,14 +324,10 @@ echo "Update ZIP created: $release_dir/$update_archive"
 echo "Update manifest: $metadata_dir/latest-mac.yml"
 
 if [[ "$sign_release" == "1" ]]; then
-  if [[ "$notarize_release" == "1" ]]; then
-    echo "Signed and notarized with: $identity"
-    if [[ -n "${MINDUCK_NOTARY_KEY_FILE:-}" ]]; then
-      echo "Notarization authentication: direct API key"
-    else
-      echo "Notarization profile: $notary_profile"
-    fi
+  echo "Signed and notarized with: $identity"
+  if [[ -n "${MINDUCK_NOTARY_KEY_FILE:-}" ]]; then
+    echo "Notarization authentication: direct API key"
   else
-    echo "Signed but not notarized with: $identity"
+    echo "Notarization profile: $notary_profile"
   fi
 fi

@@ -4,11 +4,9 @@ const os = require('node:os')
 const path = require('node:path')
 const preview = process.argv.includes('--preview')
 const visible = preview || process.argv.includes('--visible')
-const pilotBrandOnly = process.argv.includes('--pilot-brand-only')
-const pilotBrand = process.argv.includes('--pilot-brand') || pilotBrandOnly
 if (!process.versions.electron) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-workspace-smoke-'))
-  const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : []), ...(pilotBrand ? ['--pilot-brand'] : []), ...(pilotBrandOnly ? ['--pilot-brand-only'] : [])], {
+  const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : [])], {
     stdio: 'inherit', timeout: preview ? undefined : 120_000,
   })
   fs.rmSync(path.join(temporary, 'profile'), { recursive: true, force: true })
@@ -23,10 +21,6 @@ const temporary = process.argv[2]
 const root = path.resolve(__dirname, '..')
 process.env.MINDUCK_USER_DATA_DIR = path.join(temporary, 'profile')
 app.setAppPath(root)
-if (pilotBrand) {
-  app.setName('Minduck Pilot')
-  require('../package.json').productName = 'Minduck Pilot'
-}
 let settingsOpened = 0
 let access, finishActivation, accessFailure, gateShows = 0, petStarts = 0, petStops = 0
 const companion = { start: async () => {
@@ -96,8 +90,9 @@ async function run() {
   const settingsMenu = appMenu.find(item => item.label === '设置…')
   assert.ok(settingsMenu && settingsMenu.accelerator === 'CmdOrCtrl+,')
   assert.ok(appMenu.findIndex(item => item.label === '设置…') < appMenu.findIndex(item => item.label === '检查更新…'))
-  assert.ok(appMenu.some(item => item.role === 'about' && item.label === `关于 ${pilotBrand ? 'Minduck Pilot' : 'Minduck Matter'}`))
-  for (const label of ['桌宠设置…', '显示桌宠', '隐藏桌宠', '完全磁盘访问授权...']) {
+  assert.ok(appMenu.some(item => item.role === 'about' && item.label === '关于 Minduck Matter'))
+  assert.ok(appMenu.some(item => item.label === '显示桌宠'))
+  for (const label of ['桌宠设置…', '隐藏桌宠', '完全磁盘访问授权...']) {
     assert.ok(!appMenu.some(item => item.label === label), `${label} removed`)
   }
   settingsMenu.click()
@@ -125,34 +120,11 @@ async function run() {
       throw new Error(`Renderer probe failed: ${source.slice(0, 220)}`, { cause: error })
     } finally { clearTimeout(timeout) }
   }
-  if (pilotBrandOnly) {
-    await waitFor(() => matter.executeJavaScript('!!document.querySelector(".scope-bar .scope-brand")'), Boolean, 'upper-left brand')
-    const payload = Buffer.from(JSON.stringify({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
-    await matter.executeJavaScript(`localStorage.setItem('matter.token', 'fixture.${payload}.fixture'); localStorage.setItem('matter.coached.${user.id}', '1')`)
-    matter.reload()
-    const brand = await waitFor(() => matter.executeJavaScript(`(() => {
-      const element = document.querySelector('.scope-bar .scope-brand');
-      return element && { label: element.getAttribute('aria-label'), text: element.textContent.trim(), wordmark: getComputedStyle(element, '::before').content };
-    })()`), value => value?.label === 'Minduck Pilot' || value?.text === 'Minduck Pilot', 'Pilot header after login')
-    assert.ok(brand.label === 'Minduck Pilot' || brand.text === 'Minduck Pilot')
-    if (brand.wordmark !== 'none') assert.equal(brand.wordmark, '"Minduck Pilot"')
-    console.log('PASS: Pilot brand is visible and accessible in the freshly built Web bundle:', brand)
-    await new Promise(resolve => server.close(resolve))
-    app.quit()
-    return
-  }
   await waitFor(() => matter.executeJavaScript('!!document.querySelector(".desktop-workspace")'), Boolean, 'shared workspace')
   const payload = Buffer.from(JSON.stringify({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
   await matter.executeJavaScript(`localStorage.setItem('matter.token', 'fixture.${payload}.fixture'); localStorage.setItem('matter.coached.${user.id}', '1'); localStorage.setItem('matter.sidebars', JSON.stringify({lOpen:true}))`)
   matter.reload()
   await waitFor(() => matter.executeJavaScript('document.querySelectorAll(".desktop-workspace-navigation .fn-row").length'), value => value >= 3, 'migrated navigation')
-  if (pilotBrand) {
-    const brand = await waitFor(() => matter.executeJavaScript(`(() => {
-      const element = document.querySelector('.scope-bar .scope-brand');
-      return element && { label: element.getAttribute('aria-label'), wordmark: getComputedStyle(element, '::before').content };
-    })()`), value => value?.label === 'Minduck Pilot' && value.wordmark.includes('Minduck Pilot'), 'Pilot upper-left brand')
-    assert.deepEqual(brand, { label: 'Minduck Pilot', wordmark: '"Minduck Pilot"' })
-  }
   const window = await waitFor(() => BrowserWindow.getAllWindows().find(item => item.contentView.children.length >= 5), Boolean, 'main window')
   if (visible) window.show()
   const frames = () => window.contentView.children

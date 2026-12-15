@@ -208,9 +208,3 @@ test('older releases and unsupported runtimes never install', async () => {
   assert.ok(macUpdateRuntime({ isPackaged: true, isInApplicationsFolder: () => false }, 'darwin', 'arm64')
     .unavailableReason.includes('应用程序'))
 })
-
-test('Pilot package metadata disables the desktop update feed', () => {
-  const result = macUpdateRuntime({ isPackaged: true }, 'darwin', 'arm64', { desktopUpdatesDisabled: true })
-  assert.equal(result.updater, undefined)
-  assert.match(result.unavailableReason, /Minduck Pilot.*关闭应用内更新/)
-})
