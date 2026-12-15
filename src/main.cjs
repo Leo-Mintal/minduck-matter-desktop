@@ -67,6 +67,7 @@ const MATTER_UNAVAILABLE_PAGE = path.join(__dirname, 'matter-unavailable.html')
 const MATTER_UNAVAILABLE_URL = pathToFileURL(MATTER_UNAVAILABLE_PAGE).toString()
 const packageMetadata = require('../package.json')
 const PRODUCT_DISPLAY_NAME = packageMetadata.productName || packageMetadata.build.productName
+const PACKAGED_MATTER_ORIGIN = packageMetadata.defaultMatterOrigin || DEFAULT_MATTER_ORIGIN
 const stylePreviewOnly = packageMetadata.main === 'src/style-preview.cjs'
 // The 0.2.0 Web rail uses --navigation-bg; the native window also needs its resolved colors.
 const previewRailColors = { dark: '#141414', light: '#f7f7f7' }
@@ -74,11 +75,6 @@ const previewRailCSS = Object.entries(previewRailColors).map(([theme, color]) =>
   `:root[data-theme='${theme}'] { --desktop-rail-surface: var(--navigation-bg, ${color}); }`).join('\n')
 
 // A development run must not share extension workers or browser storage with an installed build.
-const shellTestOrigin = require('../package.json').shellTestOrigin
-if (shellTestOrigin) {
-  app.setPath('userData', path.join(app.getPath('appData'), 'minduck-matter-shell-test'))
-  process.env.MINDUCK_MATTER_ORIGIN ||= shellTestOrigin
-}
 if (!app.isPackaged) {
   app.setPath('userData', developmentUserDataPath(app.getPath('appData'), process.env.MINDUCK_USER_DATA_DIR))
 }
@@ -743,10 +739,10 @@ function loadMatterOrigin() {
     : configuredOrigin
   const environmentOrigin = process.env.MINDUCK_MATTER_ORIGIN
   try {
-    return resolveMatterOrigin(settingsOrigin, environmentOrigin)
+    return resolveMatterOrigin(settingsOrigin, environmentOrigin, PACKAGED_MATTER_ORIGIN)
   } catch (error) {
     console.error('Failed to resolve Matter service address:', error)
-    return resolveMatterOrigin(settingsOrigin, null)
+    return resolveMatterOrigin(settingsOrigin, null, PACKAGED_MATTER_ORIGIN)
   }
 }
 
@@ -761,7 +757,7 @@ function matterServiceSettingsState() {
     }
   }
   return {
-    defaultOrigin: DEFAULT_MATTER_ORIGIN,
+    defaultOrigin: PACKAGED_MATTER_ORIGIN,
     configuredOrigin: currentDesktopSettings().matterOrigin,
     effectiveOrigin: matterOrigin,
     environmentOrigin,
@@ -794,7 +790,7 @@ async function useDefaultMatterService() {
   if (process.env.MINDUCK_MATTER_ORIGIN) {
     await dialog.showMessageBox(mainWindow, {
       type: 'info',
-      title: 'Matter 服务由环境变量控制',
+      title: '后端服务由环境变量控制',
       message: '当前地址由 MINDUCK_MATTER_ORIGIN 覆盖。',
       detail: '请移除该环境变量后重新启动应用，才能恢复默认线上服务。',
       buttons: ['知道了'],
@@ -805,8 +801,8 @@ async function useDefaultMatterService() {
   if (currentDesktopSettings().matterOrigin === null) return
   const response = await dialog.showMessageBox(mainWindow, {
     type: 'question',
-    title: '恢复默认 Matter 服务',
-    message: '将服务地址恢复为 ' + DEFAULT_MATTER_ORIGIN + '？',
+    title: '恢复默认后端服务',
+    message: '将服务地址恢复为 ' + PACKAGED_MATTER_ORIGIN + '？',
     detail: '应用会立即重新启动。',
     buttons: ['恢复并重启', '取消'],
     defaultId: 0,
@@ -969,8 +965,8 @@ function createMenu() {
           } },
           { label: '检查更新…', click: () => void checkForDesktopUpdate() },
           { type: 'separator' },
-          { label: '配置 Matter 服务地址...', click: openMatterServiceSettings },
-          { label: '使用默认 Matter 服务', click: () => void useDefaultMatterService() },
+          { label: '配置后端服务地址...', click: openMatterServiceSettings },
+          { label: '恢复默认后端地址', click: () => void useDefaultMatterService() },
           { type: 'separator' },
           { role: 'quit' },
         ],

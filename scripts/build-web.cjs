@@ -28,8 +28,15 @@ function stageSharedDesktopStyles(dist) {
   return destination
 }
 
+function webSource() {
+  if (process.env.MINDUCK_WEB_SOURCE) return path.resolve(process.env.MINDUCK_WEB_SOURCE)
+  const git = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: projectRoot, encoding: 'utf8' })
+  const root = git.status === 0 ? path.dirname(git.stdout.trim()) : projectRoot
+  return path.resolve(root, '..', 'minduck-matter-web-prod')
+}
+
 function buildWeb() {
-  const source = path.resolve(process.env.MINDUCK_WEB_SOURCE || path.join(projectRoot, '..', 'minduck-matter-web-prod'))
+  const source = webSource()
   const prebuilt = process.env.MINDUCK_WEB_DIST
   const dist = prebuilt ? path.resolve(prebuilt) : path.join(source, 'dist')
   if (!prebuilt) {
@@ -78,4 +85,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildWeb, stageSharedDesktopStyles }
+module.exports = { webSource, buildWeb, stageSharedDesktopStyles }

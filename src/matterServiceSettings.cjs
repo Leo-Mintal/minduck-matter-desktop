@@ -2,7 +2,7 @@ const path = require('node:path')
 
 function settingsDetail(state, error = '') {
   const lines = [
-    '私有部署或本地开发时可修改服务根地址，保存后将重启应用。',
+    '可修改后端服务根地址，保存后将重启应用。',
     `当前生效：${state.effectiveOrigin}`,
     `默认地址：${state.defaultOrigin}`,
   ]
@@ -25,7 +25,7 @@ function createMatterServiceSettings({ app, dialog, getWindow, getState, saveOri
   }
   function fail(error) {
     close()
-    dialog.showErrorBox('无法配置 Matter 服务地址', error.message || String(error))
+    dialog.showErrorBox('无法配置后端服务地址', error.message || String(error))
   }
   function refresh(error = '') {
     const state = getState()

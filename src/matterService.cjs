@@ -28,8 +28,8 @@ function normalizeMatterOrigin(value) {
   return url.origin
 }
 
-function resolveMatterOrigin(settingsOrigin, environmentOrigin) {
-  return normalizeMatterOrigin(environmentOrigin || settingsOrigin || DEFAULT_MATTER_ORIGIN)
+function resolveMatterOrigin(settingsOrigin, environmentOrigin, defaultOrigin = DEFAULT_MATTER_ORIGIN) {
+  return normalizeMatterOrigin(environmentOrigin || settingsOrigin || defaultOrigin)
 }
 
 function isMatterWebURL(value, origin) {

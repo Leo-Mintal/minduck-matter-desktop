@@ -15,7 +15,7 @@ test('packaging rejects incompatible profiles before writing entitlements', t =>
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ build: { appId, mac: { entitlements } } }))
   fs.writeFileSync(basePlist, '<?xml version="1.0"?><plist version="1.0"><dict><key>existing</key><true/></dict></plist>')
   const valid = { Platform: '["OSX"]', ExpirationDate: '2099-01-01T00:00:00Z', 'TeamIdentifier.0': 'TEAM123456',
-    Entitlements: JSON.stringify({ 'com.apple.application-identifier': 'TEAM123456.com.minduck.matter', 'keychain-access-groups': ['TEAM123456.*'] }) }
+    Entitlements: JSON.stringify({ 'com.apple.application-identifier': 'TEAM123456.com.minduck.pilot', 'keychain-access-groups': ['TEAM123456.*'] }) }
   const output = path.join(root, 'out.plist')
   const run = fields => {
     const inserts = []
@@ -28,7 +28,9 @@ test('packaging rejects incompatible profiles before writing entitlements', t =>
     } })
     return inserts
   }
-  for (const invalid of [{ Platform: '["iOS"]' }, { ExpirationDate: 'invalid' }, { ExpirationDate: '2020-01-01' },
+  for (const invalid of [
+    { Entitlements: JSON.stringify({ 'com.apple.application-identifier': 'TEAM123456.com.minduck.matter', 'keychain-access-groups': ['TEAM123456.*'] }) },
+   { Platform: '["iOS"]' }, { ExpirationDate: 'invalid' }, { ExpirationDate: '2020-01-01' },
     { 'TeamIdentifier.0': '' }, { Entitlements: JSON.stringify({ 'com.apple.application-identifier': 'OTHER.*' }) },
     { Entitlements: JSON.stringify({ 'com.apple.application-identifier': 'TEAM123456.*', 'keychain-access-groups': ['OTHER.*'] }) }]) {
     assert.throws(() => run({ ...valid, ...invalid }))
@@ -39,8 +41,8 @@ test('packaging rejects incompatible profiles before writing entitlements', t =>
   if (process.platform === 'darwin') {
     const plist=JSON.parse(execFileSync('plutil',['-convert','json','-o','-',output],{encoding:'utf8'}))
     assert.equal(plist.existing,true)
-    assert.equal(plist['com.apple.application-identifier'],'TEAM123456.com.minduck.matter')
+    assert.equal(plist['com.apple.application-identifier'],'TEAM123456.com.minduck.pilot')
     assert.equal(plist['com.apple.developer.team-identifier'],'TEAM123456')
-    assert.deepEqual(plist['keychain-access-groups'],['TEAM123456.com.minduck.matter'])
+    assert.deepEqual(plist['keychain-access-groups'],['TEAM123456.com.minduck.pilot'])
   }
 })

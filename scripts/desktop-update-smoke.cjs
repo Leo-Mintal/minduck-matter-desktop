@@ -18,7 +18,7 @@ const previews = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-updater-previews
 electron.app.setPath('userData', path.join(temporary, 'profile'))
 const version = require('../package.json').version
 const nextVersion = version.replace(/\d+$/, value => String(Number(value) + 1))
-const filename = `MinduckMatter-${nextVersion}-arm64.zip`
+const filename = `MinduckPilot-${nextVersion}-arm64.zip`
 const bytes = crypto.randomBytes(128 * 1024)
 const releaseNotes = '- 新增：更新说明。\n- 修复：桌宠点击抖动。'
 const info = { version: nextVersion, releaseNotes, files: [{ url: filename, size: bytes.length,

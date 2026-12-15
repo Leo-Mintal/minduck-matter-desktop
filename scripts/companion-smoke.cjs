@@ -21,7 +21,7 @@ const { app, BrowserWindow } = require('electron')
 const { createCompanion } = require('../src/companion/index.cjs')
 const temporary = process.argv[2]
 app.setPath('userData', path.join(temporary, 'profile'))
-const pilotOnly = process.env.MINDUCK_COMPANION_PILOT_ONLY === '1'
+const pilotOnly = !focusedProbe || process.env.MINDUCK_COMPANION_PILOT_ONLY === '1'
 if (pilotOnly) app.setName('Minduck Pilot')
 let companion
 let timeout
@@ -58,7 +58,7 @@ app.whenReady().then(async () => {
     await waitFor(() => companion.status(), (state) => state.state === 'running', 'core ready')
     assert.equal(BrowserWindow.getAllWindows().length, 0, 'settings must not open automatically')
     const state = await waitFor(() => companion.panel('state'), (value) => value?.connected, 'official pet host connects')
-    assert.equal(state.skin.figure, pilotOnly ? 'minduck-suit-duck' : 'minduck-duck')
+    assert.equal(state.skin.figure, 'minduck-suit-duck')
     assert.equal(state.window.source, 'CORTICO_DESKTOP_PET_HOST')
     if (pilotOnly) {
       const shown = value => value?.connected && value.inWindow && value.onDesktop && value.skin.figure === 'minduck-suit-duck'
@@ -102,7 +102,7 @@ app.whenReady().then(async () => {
       return
     }
     if (process.env.MINDUCK_COMPANION_STARTUP_ONLY === '1') {
-      const shown = value => value?.connected && value.inWindow && value.onDesktop && value.skin.figure === 'minduck-duck'
+      const shown = value => value?.connected && value.inWindow && value.onDesktop && value.skin.figure === 'minduck-suit-duck'
       async function restartCompanion() {
         await companion.stop()
         companion = createCompanion(companionOptions)

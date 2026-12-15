@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { createGate, presentNativePrompt } = require('../src/desktop-access/gate.cjs')
 const { createAccessController } = require('../src/desktop-access/controller.cjs')
+const { createService } = require('../src/desktop-access/service.cjs')
 
 function fixture() {
   let failure = '', listener, state = { status: 'checking', message: '' }, quits = 0, disposals = 0, retries = 0
@@ -21,6 +22,75 @@ function fixture() {
     change(status, message = '') { state = { status, message }; listener?.(state) } }
 }
 const settle = () => new Promise(resolve => setImmediate(resolve))
+
+function startup(t, respond) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const prompts = [], requests = []
+  const service = createService({ origin: 'https://pilot.example', keys: { publicKey: async () => null },
+    fetchImpl: async (url, options) => {
+      requests.push(url.pathname)
+      return respond(requests.length, options)
+    } })
+  const controller = createAccessController({ service, onActive: () => assert.fail('unexpected access') })
+  const gate = createGate({ app: { quit() {} }, controller, presentPrompt(options) {
+    let resolve
+    const prompt = { ...options, result: new Promise(done => { resolve = done }), quit: () => resolve({ action: 'quit' }),
+      close() { this.closed = true; resolve({ action: 'dismissed' }) }, update() {}, focus() {} }
+    prompts.push(prompt)
+    return prompt
+  } })
+  t.after(() => { controller.dispose(); gate.dispose() })
+  return { prompts, requests, result: controller.start(), tick: async ms => { t.mock.timers.tick(ms); await settle() } }
+}
+
+test('cold start recovers from a slow VPN without showing an error or submitting a code', async t => {
+  const f = startup(t, attempt => {
+    if (attempt === 1) throw Object.assign(new Error(), { code: 'ENETUNREACH' })
+    if (attempt === 2) return new Response('', { status: 502 })
+    return Response.json({ required: true, protocol: 1 })
+  })
+  await settle()
+  assert.equal(f.prompts.length, 0)
+  await f.tick(1000)
+  assert.equal(f.prompts[0].title, '正在连接激活服务…')
+  assert.equal(f.prompts[0].editable, false)
+  await f.tick(2000)
+  assert.equal((await f.result).status, 'unactivated')
+  assert.deepEqual(f.requests, Array(3).fill('/api/desktop-access/policy'))
+  assert.equal(f.prompts[0].closed, true)
+  assert.deepEqual(f.prompts.map(p => p.title), ['正在连接激活服务…', ''])
+})
+
+test('persistent startup failure eventually offers manual retry', async t => {
+  const f = startup(t, () => new Response('', { status: 503 }))
+  await settle()
+  for (const ms of [1000, 2000, 4000]) await f.tick(ms)
+  assert.equal((await f.result).status, 'retryable_error')
+  assert.equal(f.requests.length, 4)
+  assert.equal(f.prompts.at(-1).title, '暂时无法连接激活服务')
+  assert.equal(f.prompts.at(-1).editable, true)
+})
+
+test('quitting while connecting cancels startup retries', async t => {
+  const f = startup(t, () => new Response('', { status: 502 }))
+  await settle()
+  await f.tick(1000)
+  f.prompts[0].quit()
+  await settle()
+  await f.tick(8000)
+  await f.result
+  assert.equal(f.requests.length, 2)
+  assert.equal(f.prompts.length, 1)
+})
+
+for (const status of [404, 429]) {
+  test('cold start does not rapidly retry HTTP ' + status, async t => {
+    const f = startup(t, () => Response.json({}, { status }))
+    assert.equal((await f.result).status, status === 429 ? 'retryable_error' : 'verification_error')
+    assert.equal(f.requests.length, 1)
+    assert.equal(f.prompts.length, 1)
+  })
+}
 
 test('native gate waits for policy, opens one prompt, and submits through the existing controller', async () => {
   const f = fixture()

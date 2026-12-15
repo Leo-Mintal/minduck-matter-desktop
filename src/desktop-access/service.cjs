@@ -29,13 +29,19 @@ function createService({ origin, keys, fetchImpl = globalThis.fetch }) {
   async function request(pathname, options = {}) {
     let response
     try {
-      response = await fetchImpl(new URL(pathname, origin), { ...options, redirect: 'error', signal: AbortSignal.timeout(10000),
+      const timeout = AbortSignal.timeout(10000)
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+      response = await fetchImpl(new URL(pathname, origin), { ...options, redirect: 'error', signal,
         headers: { 'Content-Type': 'application/json', ...options.headers } })
     } catch (error) {
       if (temporaryNetworkError(error)) throw unavailable(error)
       throw new Error('无法验证激活服务，请检查服务地址和证书', { cause: error })
     }
-    if (TEMPORARY_HTTP_STATUS.has(response.status)) throw unavailable()
+    if (TEMPORARY_HTTP_STATUS.has(response.status)) {
+      const error = unavailable()
+      error.deferRetry = response.status === 429 || response.headers.has('Retry-After')
+      throw error
+    }
     let value
     try { value = await response.json() } catch (error) {
       if (temporaryNetworkError(error)) throw unavailable(error)
@@ -49,8 +55,8 @@ function createService({ origin, keys, fetchImpl = globalThis.fetch }) {
     }
     return value
   }
-  async function policy() {
-    const value = await request('/api/desktop-access/policy')
+  async function policy(signal) {
+    const value = await request('/api/desktop-access/policy', { signal })
     if (typeof value.required !== 'boolean' || value.protocol !== 1) throw new Error('激活协议不受支持，请更新客户端')
     required = value.required
     return required

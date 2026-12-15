@@ -1,8 +1,10 @@
 {
-  "name": "minduck-matter-desktop",
+  "name": "minduck-pilot-desktop",
   "version": "0.1.20",
   "private": true,
-  "description": "Electron desktop app bundling the shared Matter web frontend.",
+  "description": "Minduck Pilot desktop client.",
+  "defaultMatterOrigin": "http://10.8.0.70:8080",
+  "desktopUpdatesDisabled": true,
   "main": "src/main.cjs",
   "packageManager": "pnpm@10.13.1",
   "engines": {
@@ -25,12 +27,9 @@
     "test:extension-bridge": "electron scripts/extension-bridge-probe.cjs",
     "test:extension-compatibility": "electron scripts/matter-browser-extension-compatibility-smoke.cjs",
     "dist:mac": "scripts/package-macos.sh",
-    "release:mac": "node scripts/release-macos.cjs",
-    "upload:mac": "node scripts/release-macos.cjs --upload-only",
     "chromium:download": "bash minduck-matter-chromium/scripts/download-chromium-macos.sh",
     "chromium:start": "node minduck-matter-chromium/scripts/launch.cjs",
     "chromium:smoke": "node minduck-matter-chromium/scripts/extension-smoke.cjs",
-    "chromium:dist:mac": "bash minduck-matter-chromium/scripts/package-macos.sh",
     "check:companion": "node scripts/check-companion.cjs",
     "test:companion": "node scripts/companion-smoke.cjs",
     "test:browser-chrome": "electron scripts/browser-chrome-smoke.cjs",
@@ -43,12 +42,8 @@
     "electron-builder": "26.16.1"
   },
   "build": {
-    "appId": "com.minduck.matter",
-    "productName": "Minduck Matter",
-    "publish": {
-      "provider": "generic",
-      "url": "https://matter-desktop.yogeeai.com/download/"
-    },
+    "appId": "com.minduck.pilot",
+    "productName": "Minduck Pilot",
     "directories": {
       "output": "release"
     },
@@ -123,8 +118,11 @@
       ],
       "category": "public.app-category.productivity",
       "icon": "build/AppIcon.icns",
-      "artifactName": "MinduckMatter-${version}-${arch}.${ext}",
+      "artifactName": "MinduckPilot-${version}-${arch}.${ext}",
       "hardenedRuntime": true,
+      "signIgnore": [
+        "companion-runtime/node_modules/cortico-world-desktop-pet/.*\\.png$"
+      ],
       "entitlements": "assets/macos/entitlements.mac.plist",
       "entitlementsInherit": "assets/macos/entitlements.mac.inherit.plist",
       "extendInfo": {
@@ -132,7 +130,7 @@
         "CFBundleIconFile": "AppIcon",
         "CFBundleIconName": "AppIcon",
         "NSMicrophoneUsageDescription": "启用桌宠语音输入时使用麦克风，在本机识别语音。",
-        "NSPhotoLibraryUsageDescription": "Minduck Matter 需要访问你的照片图库，以完成你发起的照片查找、统计和文件处理任务。相关文件内容和任务结果可能回传你配置的 Matter 服务。",
+        "NSPhotoLibraryUsageDescription": "Minduck Pilot 需要访问你的照片图库，以完成你发起的照片查找、统计和文件处理任务。相关文件内容和任务结果可能回传你配置的 Matter 服务。",
         "NSDesktopFolderUsageDescription": "Minduck 需要访问桌面文件，以完成你发起的读取、整理和编辑任务。任务结果会回传你配置的 Matter 服务。",
         "NSDocumentsFolderUsageDescription": "Minduck 需要访问文稿文件，以完成你发起的读取、整理和编辑任务。任务结果会回传你配置的 Matter 服务。",
         "NSDownloadsFolderUsageDescription": "Minduck 需要访问下载文件，以完成你发起的读取、整理和编辑任务。任务结果会回传你配置的 Matter 服务。",
@@ -144,5 +142,6 @@
   },
   "dependencies": {
     "electron-updater": "6.8.11"
-  }
+  },
+  "productName": "Minduck Pilot"
 }

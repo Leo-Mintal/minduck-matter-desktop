@@ -4,7 +4,7 @@ const test = require('node:test')
 const { createDesktopUpdater, macUpdateRuntime, prepareNativeUpdate, validateUpdateInfo } = require('../src/desktopUpdater.cjs')
 
 function updateInfo(version = '0.1.8') {
-  return { version, files: [{ url: `MinduckMatter-${version}-arm64.zip`,
+  return { version, files: [{ url: `MinduckPilot-${version}-arm64.zip`,
     sha512: Buffer.alloc(64, 1).toString('base64'), size: 1024 }] }
 }
 
@@ -37,8 +37,8 @@ test('silent checks are shared, validate the feed, and never download or prompt'
 })
 
 test('checks reject untrusted URLs, mismatched versions, duplicate files and missing integrity data', async () => {
-  for (const url of ['https://evil.example/update.zip', '../update.zip', 'MinduckMatter-0.1.6-arm64.zip',
-    'MinduckMatter-0.1.8-arm64.zip?next=1', 'MinduckMatter-0.1.8-x64.zip']) {
+  for (const url of ['https://evil.example/update.zip', '../update.zip', 'MinduckPilot-0.1.6-arm64.zip',
+    'MinduckPilot-0.1.8-arm64.zip?next=1', 'MinduckPilot-0.1.8-x64.zip']) {
     const info = updateInfo(); info.files[0].url = url
     assert.throws(() => validateUpdateInfo(info))
   }
@@ -203,14 +203,5 @@ test('older releases and unsupported runtimes never install', async () => {
   await f.controller.run()
   assert.deepEqual(f.calls, [])
   assert.equal(f.controller.snapshot().available, false)
-  assert.ok(macUpdateRuntime({ isPackaged: false }).unavailableReason.includes('开发'))
-  assert.ok(macUpdateRuntime({ isPackaged: true }, 'win32', 'x64').unavailableReason)
-  assert.ok(macUpdateRuntime({ isPackaged: true, isInApplicationsFolder: () => false }, 'darwin', 'arm64')
-    .unavailableReason.includes('应用程序'))
-})
-
-test('Pilot package metadata disables the desktop update feed', () => {
-  const result = macUpdateRuntime({ isPackaged: true }, 'darwin', 'arm64', { desktopUpdatesDisabled: true })
-  assert.equal(result.updater, undefined)
-  assert.match(result.unavailableReason, /Minduck Pilot.*关闭应用内更新/)
+  assert.equal(macUpdateRuntime().updater, undefined)
 })

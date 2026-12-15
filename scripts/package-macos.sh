@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Build the current Apple Silicon macOS installer for Minduck Matter.
+# Build the current Apple Silicon macOS installer for Minduck Pilot.
 #
 # Run from the project root or from any directory:
 #   bash scripts/package-macos.sh
@@ -24,7 +24,7 @@ cleanup() {
 }
 trap cleanup EXIT
 electron_dist="$project_dir/node_modules/electron/dist"
-default_web_source="$project_dir/../minduck-matter-web-prod"
+default_web_source="$(node -p "require('$script_dir/build-web.cjs').webSource()")"
 web_dev_ref="dev"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -59,31 +59,10 @@ if [[ ! -x "$project_dir/node_modules/.bin/electron-builder" || ! -d "$electron_
 fi
 
 version="$(node -p "require('$project_dir/package.json').version")"
-if [[ -n "${MINDUCK_PRODUCT_NAME:-}" ]]; then
-  product_name="$MINDUCK_PRODUCT_NAME"
-else
-  product_name="$(node -p "require('$project_dir/package.json').build.productName")"
-fi
-artifact_prefix="${MINDUCK_ARTIFACT_PREFIX:-MinduckMatter}"
-if [[ ! "$product_name" =~ ^[A-Za-z0-9][A-Za-z0-9[:space:]_-]*$ ]]; then
-  echo "MINDUCK_PRODUCT_NAME must be a simple application name." >&2
-  exit 1
-fi
-if [[ ! "$artifact_prefix" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ || "$artifact_prefix" == *..* ]]; then
-  echo "MINDUCK_ARTIFACT_PREFIX must be a simple file-name prefix." >&2
-  exit 1
-fi
+product_name="Minduck Pilot"
+artifact_prefix="MinduckPilot"
 node -e 'require(process.argv[1]).parseVersion(process.argv[2])' "$project_dir/src/updateCheck.cjs" "$version"
 test_build_name="${MINDUCK_MACOS_TEST_BUILD_NAME:-}"
-disable_desktop_updates="${MINDUCK_DISABLE_DESKTOP_UPDATES:-0}"
-if [[ "$disable_desktop_updates" != "0" && "$disable_desktop_updates" != "1" ]]; then
-  echo "MINDUCK_DISABLE_DESKTOP_UPDATES must be 0 or 1." >&2
-  exit 1
-fi
-if [[ "$disable_desktop_updates" == "1" && "$product_name" != "Minduck Pilot" ]]; then
-  echo "MINDUCK_DISABLE_DESKTOP_UPDATES=1 is reserved for Minduck Pilot packages." >&2
-  exit 1
-fi
 if [[ -n "$test_build_name" ]]; then
   if [[ ! "$test_build_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ || "$test_build_name" == *..* ]]; then
     echo "MINDUCK_MACOS_TEST_BUILD_NAME must be a simple build name." >&2
@@ -95,17 +74,6 @@ else
 fi
 metadata_dir="$release_dir/metadata"
 activation_profile="${MINDUCK_DESKTOP_ACCESS_PROFILE:-}"
-shell_test_origin="${MINDUCK_SHELL_TEST_ORIGIN:-}"
-if [[ -n "$shell_test_origin" ]]; then
-  if [[ -z "$test_build_name" && "$product_name" != "Minduck Pilot" ]]; then
-    echo "MINDUCK_SHELL_TEST_ORIGIN is available only for named tests or Minduck Pilot packages." >&2
-    exit 1
-  fi
-  if ! shell_test_origin="$(node -e 'const service = require(process.argv[1]); const origin = service.normalizeMatterOrigin(process.argv[2]); if (origin !== service.TEST_MATTER_ORIGIN) process.exit(1); process.stdout.write(origin)' "$project_dir/src/matterService.cjs" "$shell_test_origin" 2>/dev/null)"; then
-    echo "MINDUCK_SHELL_TEST_ORIGIN must be the current Web test-service origin." >&2
-    exit 1
-  fi
-fi
 if [[ "${MINDUCK_DESKTOP_ACCESS_REQUIRED:-0}" == "1" && -z "$activation_profile" ]]; then
   echo "Desktop activation release requires MINDUCK_DESKTOP_ACCESS_PROFILE (macOS Developer ID profile)." >&2
   exit 1
@@ -277,14 +245,6 @@ builder_args=(
   "--config.mac.artifactName=${artifact_prefix}-\${version}-\${arch}.\${ext}"
 )
 
-if [[ -n "$shell_test_origin" ]]; then
-  builder_args+=("--config.extraMetadata.shellTestOrigin=$shell_test_origin")
-fi
-
-if [[ "$disable_desktop_updates" == "1" ]]; then
-  builder_args+=(--config.extraMetadata.desktopUpdatesDisabled=true)
-fi
-
 if [[ -n "$activation_profile" ]]; then
   activation_entitlements="$stage_dir/desktop-access-entitlements.plist"
   node scripts/prepare-desktop-access-profile.cjs "$activation_profile" "$activation_entitlements"
@@ -316,7 +276,7 @@ else
   "${pnpm_cmd[@]}" exec electron-builder "${builder_args[@]}"
 fi
 
-if [[ ! -f "$stage_dir/$artifact" || ! -f "$stage_dir/$artifact.blockmap" || ! -f "$stage_dir/$update_archive" || ! -f "$stage_dir/latest-mac.yml" ]]; then
+if [[ ! -f "$stage_dir/$artifact" || ! -f "$stage_dir/$update_archive" ]]; then
   echo "Electron Builder did not produce the expected DMG/ZIP/update artifacts." >&2
   exit 1
 fi
@@ -362,14 +322,16 @@ buildBlockMap(file, 'gzip', `${file}.blockmap`).then(({ size }) => {
 NODE
 fi
 
-node "$script_dir/macos-update-artifacts.cjs" "$stage_dir" "$version" "${release_notes_file:-}" "$artifact_prefix"
+node "$script_dir/macos-update-artifacts.cjs" "$stage_dir" "$version" "${release_notes_file:-}"
 
 if [[ -n "${release_notes_file:-}" ]]; then
   mv "$release_notes_file" "$metadata_dir/release-notes.md"
 fi
 
 mv "$stage_dir/$artifact" "$release_dir/$artifact"
-mv "$stage_dir/$artifact.blockmap" "$metadata_dir/$artifact.blockmap"
+if [[ -f "$stage_dir/$artifact.blockmap" ]]; then
+  mv "$stage_dir/$artifact.blockmap" "$metadata_dir/$artifact.blockmap"
+fi
 mv "$stage_dir/$update_archive" "$release_dir/$update_archive"
 mv "$stage_dir/latest-mac.yml" "$metadata_dir/latest-mac.yml"
 if [[ -f "$stage_dir/$update_archive.blockmap" ]]; then

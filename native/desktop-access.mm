@@ -48,7 +48,7 @@ static NSData *tagArgument(napi_env env, napi_value value) {
   char text[161];
   if (napi_get_value_string_utf8(env, value, text, sizeof(text), &size) != napi_ok) return nil;
   NSString *tag = [[NSString alloc] initWithBytes:text length:size encoding:NSUTF8StringEncoding];
-  if (![tag hasPrefix:@"com.minduck.matter.desktop-access.v1."]) return nil;
+  if (![tag hasPrefix:@"com.minduck.pilot.desktop-access.v1."]) return nil;
   return [tag dataUsingEncoding:NSUTF8StringEncoding];
 }
 static SecKeyRef findKey(NSData *tag, bool create, OSStatus *status) {

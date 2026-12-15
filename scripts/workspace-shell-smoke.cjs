@@ -5,7 +5,7 @@ const path = require('node:path')
 const preview = process.argv.includes('--preview')
 const visible = preview || process.argv.includes('--visible')
 const pilotBrandOnly = process.argv.includes('--pilot-brand-only')
-const pilotBrand = process.argv.includes('--pilot-brand') || pilotBrandOnly
+const pilotBrand = true
 if (!process.versions.electron) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-workspace-smoke-'))
   const result = require('node:child_process').spawnSync(require('electron'), [__filename, temporary, ...(preview ? ['--preview'] : []), ...(visible ? ['--visible'] : []), ...(pilotBrand ? ['--pilot-brand'] : []), ...(pilotBrandOnly ? ['--pilot-brand-only'] : [])], {
@@ -97,7 +97,8 @@ async function run() {
   assert.ok(settingsMenu && settingsMenu.accelerator === 'CmdOrCtrl+,')
   assert.ok(appMenu.findIndex(item => item.label === '设置…') < appMenu.findIndex(item => item.label === '检查更新…'))
   assert.ok(appMenu.some(item => item.role === 'about' && item.label === `关于 ${pilotBrand ? 'Minduck Pilot' : 'Minduck Matter'}`))
-  for (const label of ['桌宠设置…', '显示桌宠', '隐藏桌宠', '完全磁盘访问授权...']) {
+  assert.ok(appMenu.some(item => item.label === '显示桌宠'))
+  for (const label of ['桌宠设置…', '隐藏桌宠', '完全磁盘访问授权...']) {
     assert.ok(!appMenu.some(item => item.label === label), `${label} removed`)
   }
   settingsMenu.click()

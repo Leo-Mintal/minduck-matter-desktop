@@ -14,6 +14,7 @@ test('uses the packaged production origin unless an override is configured', () 
   assert.equal(resolveMatterOrigin(null, null), DEFAULT_MATTER_ORIGIN)
   assert.equal(resolveMatterOrigin('https://custom.example.com', null), 'https://custom.example.com')
   assert.equal(resolveMatterOrigin('https://custom.example.com', 'http://localhost:3001'), 'http://localhost:3001')
+  assert.equal(resolveMatterOrigin(null, null, 'http://10.8.0.70:8080'), 'http://10.8.0.70:8080')
 })
 
 test('accepts HTTPS origins, loopback HTTP origins, and the exact packaged HTTP test origins', () => {

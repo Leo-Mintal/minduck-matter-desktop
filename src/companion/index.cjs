@@ -20,7 +20,7 @@ function createCompanion(options = {}) {
     CORTICO_NODE_EXE: process.execPath, CORTICO_PNPM_CJS: path.join(root, 'node_modules/pnpm/bin/pnpm.cjs'),
     COOPANION_VERSION: '0.2.16', COOPANION_SELF_UPDATE: '0', COOPANION_SYSTEM_LANGUAGE: 'zh',
     COOPANION_AUTOSTART: '0', MINDUCK_COMPANION_MANUAL_SETUP: '1',
-    MINDUCK_COMPANION_FIXED_FIGURE: app.getName() === 'Minduck Pilot' ? 'minduck-suit-duck' : '',
+    MINDUCK_COMPANION_FIXED_FIGURE: 'minduck-suit-duck',
     COOPANION_PACK_ROOTS: app.isPackaged
       ? path.join(process.resourcesPath, 'companion-figures') : path.join(__dirname, 'figures'),
     PATH: [path.join(root, 'app/shims'), process.env.PATH ?? ''].join(path.delimiter),

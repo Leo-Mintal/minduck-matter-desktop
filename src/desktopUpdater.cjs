@@ -1,14 +1,10 @@
 const { compareVersions, parseVersion } = require('./updateCheck.cjs')
 
-const UPDATE_BASE_URL = 'https://matter-desktop.yogeeai.com/download/'
 const NATIVE_PREPARE_TIMEOUT_MS = 120_000
 
-function validateUpdateInfo(info, artifactPrefix = 'MinduckMatter') {
+function validateUpdateInfo(info) {
   parseVersion(info?.version)
-  if (typeof artifactPrefix !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(artifactPrefix) || artifactPrefix.includes('..')) {
-    throw new Error('更新安装文件前缀无效')
-  }
-  const prefix = `${artifactPrefix}-${info.version}-arm64`
+  const prefix = `MinduckPilot-${info.version}-arm64`
   if (!Array.isArray(info.files) || !info.files.length || info.files.length > 2) {
     throw new Error('更新清单缺少安装文件')
   }
@@ -25,26 +21,8 @@ function validateUpdateInfo(info, artifactPrefix = 'MinduckMatter') {
   return info
 }
 
-function macUpdateRuntime(app, platform = process.platform, arch = process.arch, packageMetadata = require('../package.json')) {
-  if (packageMetadata.desktopUpdatesDisabled === true) {
-    return { unavailableReason: 'Minduck Pilot 已关闭应用内更新，请从测试包提供方获取新版本。' }
-  }
-  if (!app.isPackaged) return { unavailableReason: '开发预览不安装更新，请在正式安装的客户端中使用。' }
-  if (platform !== 'darwin' || arch !== 'arm64') {
-    return { unavailableReason: '当前仅支持 Apple Silicon macOS 客户端的应用内更新。' }
-  }
-  if (!app.isInApplicationsFolder()) {
-    return { unavailableReason: '请先将 Minduck Matter 安装到“应用程序”，再使用应用内更新。' }
-  }
-  const { MacUpdater } = require('electron-updater')
-  const updater = new MacUpdater({ provider: 'generic', url: UPDATE_BASE_URL, useMultipleRangeRequest: false })
-  updater.autoDownload = false
-  updater.autoInstallOnAppQuit = false
-  updater.autoRunAppAfterInstall = true
-  updater.allowDowngrade = false
-  updater.allowPrerelease = false
-  updater.disableDifferentialDownload = true
-  return { updater, nativeUpdater: require('electron').autoUpdater }
+function macUpdateRuntime() {
+  return { unavailableReason: 'Minduck Pilot 已关闭应用内更新，请从安装包提供方获取新版本。' }
 }
 
 // MacUpdater serves its checksum-verified ZIP on an authenticated loopback feed.
@@ -171,4 +149,4 @@ function createDesktopUpdater(options) {
   return { check, run, snapshot: () => ({ ...state }) }
 }
 
-module.exports = { UPDATE_BASE_URL, validateUpdateInfo, macUpdateRuntime, prepareNativeUpdate, createDesktopUpdater }
+module.exports = { validateUpdateInfo, macUpdateRuntime, prepareNativeUpdate, createDesktopUpdater }

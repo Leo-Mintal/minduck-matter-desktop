@@ -3,7 +3,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 
 function createKeyProvider({ app, origin, load = require }) {
-  const tag = 'com.minduck.matter.desktop-access.v1.' + crypto.createHash('sha256').update(origin).digest('hex')
+  const tag = 'com.minduck.pilot.desktop-access.v1.' + crypto.createHash('sha256').update(origin).digest('hex')
   let native
   function module() {
     if (native) return native

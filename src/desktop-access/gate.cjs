@@ -32,6 +32,7 @@ function createGate({ app, controller, dialog, presentPrompt = options => presen
   const message = state => state.status === 'revoked' ? '本机激活资格已过期，请输入新的邀请码。'
     : ['unactivated', 'checking'].includes(state.status) ? '' : state.message
   function title(state) {
+    if (state.status === 'connecting') return '正在连接激活服务…'
     if (['unactivated', 'revoked', 'invite_error'].includes(state.status)) return ''
     return state.status === 'retryable_error' ? '暂时无法连接激活服务' : '无法验证客户端激活资格'
   }
@@ -47,7 +48,7 @@ function createGate({ app, controller, dialog, presentPrompt = options => presen
     if (prompt) { prompt.focus(); return }
     const currentTitle = title(state)
     try {
-      prompt = presentPrompt({ code, editable: true, error: message(state), title: currentTitle })
+      prompt = presentPrompt({ code, editable: state.status !== 'connecting', error: message(state), title: currentTitle })
       promptTitle = currentTitle
     } catch (error) { fail(error); return }
     const current = prompt
