@@ -37,7 +37,7 @@ test('resolves development and packaged Chromium runtime paths with unpacked ext
   )
   assert.deepEqual(
     extensionPaths({ isPackaged: true, resourcesPath: '/Resources' }),
-    ['/Resources/app.asar.unpacked/extensions/matter-browser', '/Resources/app.asar.unpacked/extensions/xiaohongshu'],
+    ['/Resources/app.asar.unpacked/extensions/matter-browser'],
   )
 })
 
@@ -45,14 +45,14 @@ test('launches a normal Chromium window with the existing extensions and a debug
   const args = launchArguments({
     profile: '/tmp/minduck-profile',
     bounds: { x: 819, y: 0, width: 461, height: 800 },
-    extensions: ['/extensions/matter-browser', '/extensions/xiaohongshu'],
+    extensions: ['/extensions/matter-browser'],
     origin: 'http://localhost:3001/',
   })
   assert.ok(args.includes('--remote-debugging-port=0'))
   assert.ok(args.includes('--user-data-dir=/tmp/minduck-profile'))
   assert.ok(args.includes('--window-position=819,0'))
   assert.ok(args.includes('--window-size=461,800'))
-  assert.ok(args.includes('--load-extension=/extensions/matter-browser,/extensions/xiaohongshu'))
+  assert.ok(args.includes('--load-extension=/extensions/matter-browser'))
   assert.deepEqual(args.slice(-2), ['--new-window', 'about:blank'])
 })
 

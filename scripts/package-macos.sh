@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Build the current Apple Silicon macOS installer for Minduck Matter.
+# Build a macOS installer for Minduck Matter. Apple Silicon is the default.
 #
 # Run from the project root or from any directory:
 #   bash scripts/package-macos.sh
@@ -63,6 +63,15 @@ fi
 
 version="$(node -p "require('$project_dir/package.json').version")"
 node -e 'require(process.argv[1]).parseVersion(process.argv[2])' "$project_dir/src/updateCheck.cjs" "$version"
+mac_arch="${MINDUCK_MACOS_ARCH:-arm64}"
+case "$mac_arch" in
+  arm64|x64)
+    ;;
+  *)
+    echo "MINDUCK_MACOS_ARCH must be arm64 or x64." >&2
+    exit 1
+    ;;
+esac
 test_build_name="${MINDUCK_MACOS_TEST_BUILD_NAME:-}"
 if [[ -n "$test_build_name" ]]; then
   if [[ ! "$test_build_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ || "$test_build_name" == *..* ]]; then
@@ -70,6 +79,8 @@ if [[ -n "$test_build_name" ]]; then
     exit 1
   fi
   release_dir="$matter_root/release/$version/tests/$test_build_name"
+elif [[ "$mac_arch" == "x64" ]]; then
+  release_dir="$matter_root/release/$version/x64"
 else
   release_dir="$matter_root/release/$version"
 fi
@@ -79,8 +90,8 @@ if [[ "${MINDUCK_DESKTOP_ACCESS_REQUIRED:-0}" == "1" && -z "$activation_profile"
   echo "Desktop activation release requires MINDUCK_DESKTOP_ACCESS_PROFILE (macOS Developer ID profile)." >&2
   exit 1
 fi
-artifact="MinduckMatter-${version}-arm64.dmg"
-update_archive="MinduckMatter-${version}-arm64.zip"
+artifact="MinduckMatter-${version}-${mac_arch}.dmg"
+update_archive="MinduckMatter-${version}-${mac_arch}.zip"
 release_notes_file=""
 if [[ -z "$test_build_name" ]]; then
   release_notes_file="$stage_dir/release-notes.md"
@@ -214,20 +225,23 @@ node "$script_dir/desktop-web-overlay.cjs" --verify "$project_dir/web-dist"
 
 # N-API uses only system frameworks; private activation keys stay in the host's
 # data-protection Keychain, never in an auxiliary executable or a JSON file.
-node scripts/build-desktop-access.cjs
+MINDUCK_MACOS_ARCH="$mac_arch" node scripts/build-desktop-access.cjs
+MINDUCK_MACOS_ARCH="$mac_arch" node scripts/build-computer-control.cjs
 
-# Package the Electron app as an Apple Silicon DMG. Keep the output in the
+# Package the Electron app for the selected macOS architecture. Keep the output in the
 # temporary staging directory until both final artifacts are ready to move.
 builder_args=(
   --mac
   dmg
   zip
-  --arm64
+  "--${mac_arch}"
   --publish
   never
   "--config.directories.output=$stage_dir"
-  "--config.electronDist=$electron_dist"
 )
+if [[ "$mac_arch" == "arm64" ]]; then
+  builder_args+=("--config.electronDist=$electron_dist")
+fi
 
 if [[ -n "$activation_profile" ]]; then
   activation_entitlements="$stage_dir/desktop-access-entitlements.plist"
@@ -295,7 +309,7 @@ buildBlockMap(file, 'gzip', `${file}.blockmap`).then(({ size }) => {
 NODE
 fi
 
-node "$script_dir/macos-update-artifacts.cjs" "$stage_dir" "$version" "${release_notes_file:-}"
+node "$script_dir/macos-update-artifacts.cjs" "$stage_dir" "$version" "${release_notes_file:-}" "$mac_arch"
 
 if [[ -n "${release_notes_file:-}" ]]; then
   mv "$release_notes_file" "$metadata_dir/release-notes.md"

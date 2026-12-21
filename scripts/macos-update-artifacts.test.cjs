@@ -33,6 +33,21 @@ test('final manifest covers final stapled DMG bytes and the unchanged update ZIP
   assert.throws(() => verifyUpdateArtifacts(root, manifest, version), /校验失败/)
 })
 
+test('builds and verifies Intel update artifacts independently', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-update-x64-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const version = '0.1.8'
+  for (const extension of ['zip', 'dmg']) {
+    fs.writeFileSync(path.join(root, `MinduckMatter-${version}-x64.${extension}`), `intel ${extension}`)
+  }
+  const manifest = path.join(root, 'latest-mac.yml')
+  fs.writeFileSync(manifest, JSON.stringify({ version, files: [] }))
+  refreshUpdateManifest(root, version, undefined, 'x64')
+  assert.equal(verifyUpdateArtifacts(root, manifest, version, 'x64').files[0].url,
+    `MinduckMatter-${version}-x64.zip`)
+  assert.throws(() => verifyUpdateArtifacts(root, manifest, version, 'arm64'), /当前架构/)
+})
+
 test('Matter refuses another product even when a caller supplies its prefix', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'minduck-other-product-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))

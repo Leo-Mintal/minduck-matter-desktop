@@ -8,15 +8,6 @@ function asURL(value) {
   }
 }
 
-function isXiaohongshuURL(value) {
-  const url = asURL(value)
-  return Boolean(
-    url &&
-      url.protocol === 'https:' &&
-      (url.hostname === 'xiaohongshu.com' || url.hostname.endsWith('.xiaohongshu.com')),
-  )
-}
-
 function browserNavigationDisposition(value) {
   const url = asURL(value)
   if (!url) return 'blocked'
@@ -50,5 +41,4 @@ module.exports = {
   agentBrowserDisposition: browserNavigationDisposition,
   browserNavigationDisposition,
   browserURLForInput,
-  isXiaohongshuURL,
 }

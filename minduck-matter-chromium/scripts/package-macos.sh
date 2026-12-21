@@ -31,7 +31,6 @@ cp "$project_dir/build/icon.icns" "$app_bundle/Contents/Resources/icon.icns"
 chmod +x "$app_bundle/Contents/MacOS/minduck-matter-chromium"
 ditto "$chromium_app" "$app_bundle/Contents/Resources/Chromium.app"
 ditto "$project_dir/extensions/matter-browser" "$app_bundle/Contents/Resources/extensions/matter-browser"
-ditto "$project_dir/extensions/xiaohongshu" "$app_bundle/Contents/Resources/extensions/xiaohongshu"
 
 rm -f "$release_dir/$artifact"
 hdiutil create -volname "Minduck Matter Chromium" -srcfolder "$app_bundle" -ov -format UDZO "$release_dir/$artifact" >/dev/null

@@ -52,6 +52,17 @@ test('maps only the exact legacy manifest URL to HTTPS for migration', () => {
   assert.throws(() => parseManifest(JSON.parse(manifest('0.1.5', legacy)), 'https://other.example/latest.json'))
 })
 
+test('selects an architecture-specific download URL from a shared manifest', () => {
+  const value = { version: '0.1.6', downloadUrl: 'https://matter-desktop.yogeeai.com/download/MinduckMatter-0.1.6-arm64.dmg',
+    downloadUrls: {
+      arm64: 'https://matter-desktop.yogeeai.com/download/MinduckMatter-0.1.6-arm64.dmg',
+      x64: 'https://matter-desktop.yogeeai.com/download/MinduckMatter-0.1.6-x64.dmg',
+    } }
+  assert.equal(parseManifest(value, undefined, 'x64').downloadURL,
+    'https://matter-desktop.yogeeai.com/download/MinduckMatter-0.1.6-x64.dmg')
+  assert.throws(() => parseManifest({ version: '0.1.6', downloadUrl: value.downloadUrl }, undefined, 'x64'))
+})
+
 test('reports only newer releases and bypasses cached manifest responses', async () => {
   const calls = []
   const newer = await checkForUpdate({ currentVersion: '0.1.2', fetchImpl: async (url, options) => {

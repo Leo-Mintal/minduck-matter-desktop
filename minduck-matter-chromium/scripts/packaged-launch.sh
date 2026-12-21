@@ -14,6 +14,6 @@ exec "$chromium_binary" \
   --no-first-run \
   --no-default-browser-check \
   "--user-data-dir=$profile_dir" \
-  "--load-extension=$extensions_dir/matter-browser,$extensions_dir/xiaohongshu" \
+  "--load-extension=$extensions_dir/matter-browser" \
   --new-window \
   "$matter_origin"

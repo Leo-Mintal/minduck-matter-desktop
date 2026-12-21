@@ -3,15 +3,7 @@ const assert = require('node:assert/strict')
 const {
   browserNavigationDisposition,
   browserURLForInput,
-  isXiaohongshuURL,
 } = require('../src/agentBrowserPolicy.cjs')
-
-test('keeps the bundled extension scoped to HTTPS Xiaohongshu origins', () => {
-  assert.equal(isXiaohongshuURL('https://www.xiaohongshu.com/explore'), true)
-  assert.equal(isXiaohongshuURL('https://creator.xiaohongshu.com/publish/publish'), true)
-  assert.equal(isXiaohongshuURL('http://www.xiaohongshu.com/explore'), false)
-  assert.equal(isXiaohongshuURL('https://xiaohongshu.com.evil.example/'), false)
-})
 
 test('allows ordinary HTTP(S) browsing but blocks unsafe navigation protocols', () => {
   assert.equal(browserNavigationDisposition('https://www.xiaohongshu.com/explore'), 'navigate')

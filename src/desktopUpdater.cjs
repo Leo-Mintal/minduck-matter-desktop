@@ -3,29 +3,32 @@ const { compareVersions, parseVersion } = require('./updateCheck.cjs')
 const UPDATE_BASE_URL = 'https://matter-desktop.yogeeai.com/download/'
 const NATIVE_PREPARE_TIMEOUT_MS = 120_000
 
-function validateUpdateInfo(info) {
+function validateUpdateInfo(info, arch = process.arch) {
   parseVersion(info?.version)
-  const prefix = `MinduckMatter-${info.version}-arm64`
-  if (!Array.isArray(info.files) || !info.files.length || info.files.length > 2) {
+  if (!['arm64', 'x64'].includes(arch)) throw new Error('更新安装文件地址无效')
+  const prefix = `MinduckMatter-${info.version}-${arch}`
+  if (!Array.isArray(info.files) || !info.files.length || info.files.length > 4) {
     throw new Error('更新清单缺少安装文件')
   }
   const names = new Set()
   for (const file of info.files) {
-    if (![`${prefix}.zip`, `${prefix}.dmg`].includes(file.url) || names.has(file.url)) {
+    if (!['arm64', 'x64'].some(fileArch =>
+      [`MinduckMatter-${info.version}-${fileArch}.zip`, `MinduckMatter-${info.version}-${fileArch}.dmg`].includes(file.url))
+      || names.has(file.url)) {
       throw new Error('更新安装文件地址无效')
     }
     if (typeof file.sha512 !== 'string' || !/^[A-Za-z0-9+/]{86}==$/.test(file.sha512)
       || !Number.isSafeInteger(file.size) || file.size <= 0) throw new Error('更新文件校验信息无效')
     names.add(file.url)
   }
-  if (!names.has(`${prefix}.zip`)) throw new Error('更新清单缺少 ZIP 安装文件')
+  if (!names.has(`${prefix}.zip`)) throw new Error('更新清单缺少当前架构的 ZIP 安装文件')
   return info
 }
 
 function macUpdateRuntime(app, platform = process.platform, arch = process.arch) {
   if (!app.isPackaged) return { unavailableReason: '开发预览不安装更新，请在正式安装的客户端中使用。' }
-  if (platform !== 'darwin' || arch !== 'arm64') {
-    return { unavailableReason: '当前仅支持 Apple Silicon macOS 客户端的应用内更新。' }
+  if (platform !== 'darwin' || !['arm64', 'x64'].includes(arch)) {
+    return { unavailableReason: '当前仅支持 Intel 和 Apple Silicon macOS 客户端的应用内更新。' }
   }
   if (!app.isInApplicationsFolder()) {
     return { unavailableReason: '请先将 Minduck Matter 安装到“应用程序”，再使用应用内更新。' }
@@ -91,7 +94,7 @@ function createDesktopUpdater(options) {
         if (!result) throw new Error('更新检查未完成')
         const available = result.isUpdateAvailable === true
           && compareVersions(result.updateInfo.version, currentVersion) > 0
-        if (available) validateUpdateInfo(result.updateInfo)
+        if (available) validateUpdateInfo(result.updateInfo, process.arch)
         return publish({ phase: available ? 'available' : 'idle', checking: false, available,
           version: available ? result.updateInfo.version : '', error: false,
           releaseNotes: available && typeof result.updateInfo.releaseNotes === 'string'

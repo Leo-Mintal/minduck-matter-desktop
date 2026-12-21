@@ -124,7 +124,6 @@ async function run() {
     if (request === './client-runtime.cjs') return { createClientRuntime: () => ({ refresh: noopAsync, suspend: noop,
       dispose: noop, headers: value => value, snapshot: () => ({ available: false }) }) }
     if (request === './desktopUpdater.cjs') return { createDesktopUpdater: () => ({ check: noopAsync, run: noopAsync }), macUpdateRuntime: () => ({}) }
-    if (request === './agentBrowser.cjs') return { ...originalLoad.call(this, request, ...args), loadBuiltInExtensions: noopAsync }
     return request === 'electron' ? fakeElectron : originalLoad.call(this, request, ...args)
   }
   try { require('../src/main.cjs') } finally { require('node:module')._load = originalLoad }

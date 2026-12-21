@@ -54,6 +54,15 @@ test('checks reject untrusted URLs, mismatched versions, duplicate files and mis
   assert.ok(!f.calls.includes('download'))
 })
 
+test('accepts Intel macOS update artifacts and runtime', () => {
+  const info = updateInfo()
+  info.files[0].url = 'MinduckMatter-0.1.8-x64.zip'
+  assert.doesNotThrow(() => validateUpdateInfo(info, 'x64'))
+  assert.throws(() => validateUpdateInfo(info, 'arm64'))
+  assert.ok(!macUpdateRuntime({ isPackaged: true, isInApplicationsFolder: () => false }, 'darwin', 'x64')
+    .unavailableReason.includes('仅支持'))
+})
+
 test('default confirmation offers only in-app update and downloads without opening a browser', async () => {
   const opened = [], confirmations = []
   const f = fixture({ openExternal: async url => opened.push(url), showDialog: async options => {

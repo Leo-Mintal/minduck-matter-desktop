@@ -9,18 +9,18 @@ const {
 } = require('../minduck-matter-chromium/scripts/config.cjs')
 const { launchArguments } = require('../minduck-matter-chromium/scripts/launch.cjs')
 
-test('uses the local Matter service and the two unchanged bundled extensions', () => {
+test('uses the local Matter service and the bundled Matter Browser extension', () => {
   assert.equal(matterOrigin('http://localhost:3001'), DEFAULT_MATTER_ORIGIN + '/')
   assert.deepEqual(
     extensionPaths().map((extensionPath) => path.basename(extensionPath)),
-    ['matter-browser', 'xiaohongshu'],
+    ['matter-browser'],
   )
 })
 
 test('builds Chromium launch flags with an isolated profile and unpacked extensions', () => {
   const args = launchArguments('/tmp/minduck-profile', 'http://localhost:3001/')
   assert.ok(args.includes('--user-data-dir=/tmp/minduck-profile'))
-  assert.ok(args.some((arg) => arg.startsWith('--load-extension=') && arg.includes('matter-browser') && arg.includes('xiaohongshu')))
+  assert.ok(args.includes(`--load-extension=${extensionPaths().join(',')}`))
   assert.equal(args.at(-1), 'http://localhost:3001/')
 })
 

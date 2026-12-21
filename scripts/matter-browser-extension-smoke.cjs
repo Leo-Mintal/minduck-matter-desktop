@@ -24,9 +24,7 @@ function startTestPage() {
 app.whenReady().then(async () => {
   const testPage = await startTestPage()
   const browserSession = session.fromPartition(testPartition)
-  const xiaohongshu = await browserSession.extensions.loadExtension(path.join(extensionRoot, 'xiaohongshu'))
   const extension = await browserSession.extensions.loadExtension(path.join(extensionRoot, 'matter-browser'))
-  assert.equal(xiaohongshu.name, 'Minduck Xiaohongshu Agent')
   assert.equal(extension.name, 'Minduck Matter 浏览器助手')
   assert.match(extension.url, /^chrome-extension:\/\/[a-z]{32}\/$/)
 
@@ -56,7 +54,7 @@ app.whenReady().then(async () => {
   assert.equal(pageHeading, 'Browser extension ready')
 
   console.log(JSON.stringify({
-    extensions: [xiaohongshu.name, extension.name],
+    extensions: [extension.name],
     browserWebContentsId: page.webContents.id,
     extensionBrowserTabId: browserTab.id,
     tabCount: result.tabs.length,

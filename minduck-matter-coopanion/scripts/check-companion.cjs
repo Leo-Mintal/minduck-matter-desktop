@@ -5,6 +5,14 @@ const { assertRuntime } = require('../src/runtime.cjs')
 
 const root = path.resolve(__dirname, '..')
 assertRuntime(path.join(root, 'runtime'))
+for (const file of [
+  'node_modules/@koromix/koffi-darwin-arm64/darwin_arm64/koffi.node',
+  'node_modules/@koromix/koffi-darwin-x64/darwin_x64/koffi.node',
+  'node_modules/sherpa-onnx-darwin-arm64/sherpa-onnx.node',
+  'node_modules/sherpa-onnx-darwin-x64/sherpa-onnx.node',
+]) {
+  if (!fs.existsSync(path.join(root, 'runtime', file))) throw new Error(`Missing macOS companion architecture binary: ${file}`)
+}
 const upstream = JSON.parse(fs.readFileSync(path.join(root, 'UPSTREAM.json'), 'utf8'))
 if (upstream.version !== '0.2.16') throw new Error('Unexpected Coopanion version')
 // A file may have several documented patches; verify its final hash.

@@ -26,10 +26,7 @@ function chromiumBinaryForApp(appPath) {
 }
 
 function extensionPaths() {
-  return [
-    path.join(projectRoot, 'extensions', 'matter-browser'),
-    path.join(projectRoot, 'extensions', 'xiaohongshu'),
-  ]
+  return [path.join(projectRoot, 'extensions', 'matter-browser')]
 }
 
 function downloadedChromiumApp() {

@@ -23,7 +23,6 @@ const {
   MATTER_BROWSER_EXTENSION_NAME,
   getAgentBrowserSession,
   getMatterBrowserExtension,
-  loadBuiltInExtensions,
 } = require('./agentBrowser.cjs')
 const { AgentBrowserCompatibility } = require('./agentBrowserCompatibility.cjs')
 const { ElectronBrowserHost } = require('./electronBrowserHost.cjs')
@@ -61,6 +60,7 @@ const { createAccessController } = require('./desktop-access/controller.cjs')
 const { createGate } = require('./desktop-access/gate.cjs')
 const { createMatterServiceSettings } = require('./matterServiceSettings.cjs')
 const { configureMatterNavigation } = require('./matterNavigation.cjs')
+const { createPermissionController, loadNativePermissions } = require('./computer-control/permissions.cjs')
 
 const MATTER_UNAVAILABLE_PAGE = path.join(__dirname, 'matter-unavailable.html')
 const MATTER_UNAVAILABLE_URL = pathToFileURL(MATTER_UNAVAILABLE_PAGE).toString()
@@ -114,6 +114,8 @@ let nextUpdateCheckAt = 0
 let desktopAccess
 let desktopAccessService
 let activationGate
+let computerControlPermissions
+let computerControlWindow
 let businessAllowed = false
 let businessStarted = false
 
@@ -856,6 +858,22 @@ function checkForDesktopUpdate() {
 }
 
 function configureIPC() {
+  ipcMain.handle('computer-control:permissions', (event) => {
+    if (event.sender !== computerControlWindow?.webContents || !businessAllowed) return null
+    return computerControlPermissions.snapshot()
+  })
+  ipcMain.handle('computer-control:request-microphone', async (event) => {
+    if (event.sender !== computerControlWindow?.webContents || !businessAllowed) return null
+    return computerControlPermissions.requestMicrophone()
+  })
+  ipcMain.handle('computer-control:request-screen-recording', async (event) => {
+    if (event.sender !== computerControlWindow?.webContents || !businessAllowed) return null
+    return computerControlPermissions.requestScreenRecording()
+  })
+  ipcMain.handle('computer-control:open-settings', async (event, permission) => {
+    if (event.sender !== computerControlWindow?.webContents || !businessAllowed) return false
+    return computerControlPermissions.openSettings(permission)
+  })
   const isWorkspaceSender = event => Boolean(matterTab && !matterTab.view.webContents.isDestroyed()
     && event.sender === matterTab.view.webContents && event.senderFrame === event.sender.mainFrame
     && isMatterWebURL(event.senderFrame.url, matterOrigin))
@@ -959,6 +977,7 @@ function createMenu() {
         submenu: [
           { role: 'about', label: '关于 Minduck Matter' },
           { label: '设置…', accelerator: 'CmdOrCtrl+,', click: () => void openWebSettings().catch(console.error) },
+          { label: '电脑控制准备…', click: openComputerControlPermissions },
           { label: '显示桌宠', click: () => {
             if (!businessAllowed) { activationGate?.show(); return }
             void companion?.show().catch(console.error)
@@ -979,6 +998,32 @@ function createMenu() {
       { role: 'windowMenu' },
     ]),
   )
+}
+
+function openComputerControlPermissions() {
+  if (!businessAllowed) { activationGate?.show(); return }
+  if (computerControlWindow && !computerControlWindow.isDestroyed()) {
+    computerControlWindow.show()
+    computerControlWindow.focus()
+    return
+  }
+  computerControlWindow = new BrowserWindow({
+    width: 620, height: 560, minWidth: 520, minHeight: 480, parent: mainWindow,
+    title: '电脑控制准备', backgroundColor: nativeSettingsSurfaceColor(), show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'computer-control', 'preload.cjs'), contextIsolation: true,
+      sandbox: true, nodeIntegration: false, webSecurity: true, allowRunningInsecureContent: false,
+    },
+  })
+  const window = computerControlWindow
+  window.setMenuBarVisibility(false)
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.webContents.on('will-redirect', (event) => event.preventDefault())
+  window.once('ready-to-show', () => { if (!window.isDestroyed()) window.show() })
+  window.on('closed', () => { computerControlWindow = undefined })
+  void window.loadFile(path.join(__dirname, 'computer-control', 'permissions.html'))
+    .catch(error => console.error('Failed to open computer-control permissions:', error))
 }
 
 function createWindow() {
@@ -1159,11 +1204,6 @@ async function startDesktopBusiness() {
       getAccessProof: (runtimeId, token) => desktopAccessService.runtimeProof(runtimeId, token),
       getContents: () => matterTab?.view.webContents, compatibility: extensionCompatibility, extensionRoot, nativeImage })
   }
-  try {
-    await loadBuiltInExtensions(app, { matterBrowser: false })
-  } catch (error) {
-    console.error('Failed to load bundled browser extensions:', error)
-  }
   matterPresenceTimer = setInterval(() => { void updateMatterPresence(); publishDesktopFrameState() }, 1_000)
   createWindow()
 }
@@ -1188,6 +1228,7 @@ async function startDesktopCompanion() {
 
 async function stopDesktopBusiness() {
   matterServiceSettings?.close()
+  computerControlWindow?.destroy()
   businessAllowed = false
   businessStarted = false
   clearInterval(matterPresenceTimer)
@@ -1201,6 +1242,11 @@ async function stopDesktopBusiness() {
 }
 
 app.whenReady().then(async () => {
+  let nativeComputerControl
+  try { nativeComputerControl = loadNativePermissions({ app }) }
+  catch (error) { console.error('Computer-control permission checks are unavailable:', error) }
+  computerControlPermissions = createPermissionController({ native: nativeComputerControl, systemPreferences: app,
+    shell, platform: process.platform })
   matterOrigin = loadMatterOrigin()
   desktopAccessService = createDesktopAccessService({ origin: matterOrigin, keys: createKeyProvider({ app, origin: matterOrigin }) })
   installBundledFrontend({ app, protocol, net, session, origin: matterOrigin,
@@ -1235,6 +1281,7 @@ app.on('window-all-closed', () => {
 
 let companionQuitting = false
 app.on('before-quit', (event) => {
+  computerControlWindow?.destroy()
   matterServiceSettings?.close()
   desktopAccess?.dispose()
   activationGate?.dispose()

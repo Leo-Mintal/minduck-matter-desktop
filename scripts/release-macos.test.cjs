@@ -95,7 +95,7 @@ test('packaging output keeps installers, sidecars and manifests inside their own
     if (notesFile) fs.writeFileSync(notesFile, notes + '\n')
     const result = spawnSync('bash', ['-c', outputScript], { encoding: 'utf8', env: {
       ...process.env, project_dir: path.join(project, 'checkout'), matter_root: project, version, stage_dir: stage, script_dir: __dirname,
-      artifact: dmg, update_archive: zip, sign_release: '0',
+      artifact: dmg, update_archive: zip, sign_release: '0', mac_arch: 'arm64',
       MINDUCK_MACOS_TEST_BUILD_NAME: testBuild,
       release_notes_file: notesFile,
     } })

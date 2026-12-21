@@ -37,7 +37,7 @@ function extensionPaths(runtime = {}) {
   const root = runtime.isPackaged
     ? path.join(runtime.resourcesPath, 'app.asar.unpacked', 'extensions')
     : path.join(PROJECT_ROOT, 'extensions')
-  return [path.join(root, 'matter-browser'), path.join(root, 'xiaohongshu')]
+  return [path.join(root, 'matter-browser')]
 }
 
 function browserProfileDirectory(homeDirectory = os.homedir()) {

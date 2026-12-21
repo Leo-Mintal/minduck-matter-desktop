@@ -6,6 +6,14 @@ const os = require('node:os')
 const path = require('node:path')
 const { createKeyProvider } = require('../src/desktop-access/keys.cjs')
 const { signingText } = require('../src/desktop-access/service.cjs')
+const { targetArchitecture } = require('./build-desktop-access.cjs')
+
+test('selects only supported macOS activation module architectures and defaults to arm64', () => {
+  assert.equal(targetArchitecture(undefined), 'arm64')
+  assert.equal(targetArchitecture('arm64'), 'arm64')
+  assert.equal(targetArchitecture('x64'), 'x64')
+  assert.throws(() => targetArchitecture('x86'), /arm64 or x64/)
+})
 
 test('desktop key tags and signed proofs are isolated by service origin', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matter-origin-key-test-'))
