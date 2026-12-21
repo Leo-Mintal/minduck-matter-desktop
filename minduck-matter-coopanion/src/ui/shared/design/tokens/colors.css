@@ -1,0 +1,295 @@
+/* ============================================================
+   Minduck Matter DS — 颜色 tokens(单一换肤点)
+   ============================================================
+   语义角色【锁定】(HANDOFF §2):canvas/surface/sunken 底面三级 · ink 墨色三级 ·
+   brand 强调 · ok/warn/risk 状态语义 · line 分隔两级——角色不可增删改名,全部组件引用它们。
+
+   具体取值【开放→已定稿】:默认皮肤 = **Linear Dark(分层深底 · 白阶墨 · 鸭黄高光)**;
+   浅色模式通过 :root[data-theme='light'] 覆写同一组语义角色。
+   owner 2026-07-06 拍板:深色单主题;品牌彩色 accent = 无(废止靛蓝方案);
+   **鸭橘 #FF9500 = 深色模式品牌高光**,浅色模式覆写为 #FF9A2E;
+   ok/risk 只作小面积信息标记。借鉴 Linear 设计思路(分层深底/rgba 柔描边/白阶文字),
+   不克隆其品牌资产;主文字统一为 #FFFFFF,浮层参考 Nordic Gray #222326(elevated 系)。
+   (皮肤演进史:石青→陶土→柿橙→靛蓝→墨色→Linear Dark 定稿。)
+   换色系方向 = 只改本文件(:root / data-theme 值),全部基元与屏即刻跟随。
+
+   对比度基线:ink3 = 次要/元数据(已提亮至 canvas 对比 ~4.5:1,耗时/文件类型等承载性小字亦可读);
+   承载信息的正文用 ink2(≥7:1);黄底深字 ≥4.5:1;ok/warn/risk 深底作字色可读。
+   ============================================================ */
+:root {
+  color-scheme: dark;
+
+  /* 底面三级(深色单主题;页面 = canvas,卡与面板 = surface,浮起/hover 容器 = sunken=elevated) */
+  --canvas: #030303; /* 页面底色 · 近黑 */
+  --surface: #161719; /* 卡片/面板表面 */
+  --sunken: #1d1e21; /* 深色体系里"凹陷"语义反转为"浮起/elevated"(Nordic Gray 系) */
+  --qa-surface: #262626; /* 问答确认卡与选项底面 */
+  --qa-collapsed-surface: #1d1e1e; /* 问答确认折叠摘要（对齐确认稿） */
+  --qa-border: #1c1c1e; /* 问答确认卡描边与选项编号底面 */
+  --qa-skip-bg: #373737; /* 问答确认的跳过操作 */
+
+  /* 墨色三级(白阶;标题可直接上 #FFFFFF) */
+  --ink: #ffffff; /* 主文字 · 纯白 */
+  --ink2: #9fa1a7; /* 次级文字(承载信息的下限) */
+  --ink3: #86888e; /* 三级/次要元数据(已提亮:承载性小字 ~4.5:1,深色可读) */
+  --ink-strong: #ffffff; /* 强调文字/纯白图标 */
+  --ink-muted: #8a8a8a; /* 弱化文字/弱化图标 */
+
+  /* 分隔两级(rgba 柔描边,叠任何深底皆成立) */
+  --line: rgba(255, 255, 255, 0.06); /* 发丝分隔线 */
+  --line2: rgba(255, 255, 255, 0.1); /* 强分隔/控件描边 */
+  --resize-divider: #212222; /* 左右侧栏的固定分隔线 */
+  --kg-knowledge: #619cf9; /* 知识图谱经验节点 */
+  --kg-team-icon: #0d0d0d; /* 知识图谱团队图标（深色主题） */
+  --kg-member-icon: #663e12; /* 知识图谱成员图标（深色主题） */
+  --kg-knowledge-icon: #173463; /* 知识图谱经验图标（深色主题） */
+
+  /* 品牌强调 = 鸭黄(唯一高光;主按钮/发送/选中/进行中——关注点专用)
+     深底 press = 提亮;黄底上的文字/图标一律 --brand-ink 白字 */
+  --brand: #ff9500;
+  --image-generation-dot: #cc7b25;
+  /* 生图进度胶囊随主题使用浮层底色、正文墨色与柔和描边。 */
+  --image-generation-progress-bg: var(--sunken);
+  --image-generation-progress-ink: var(--ink);
+  --image-generation-progress-border: var(--line2);
+  --brand-press: #ffa827;
+  --brand-soft: rgba(255, 149, 0, 0.12);
+  --brand-ink: #fff; /* 黄底配字(派生别名,非新语义角色) */
+
+  /* 状态语义(小面积信息标记;深底作字色可读的亮化档) */
+  --ok: #4cb782;
+  --ok-soft: rgba(76, 183, 130, 0.13);
+  --warn: #e0a83e;
+  --warn-soft: rgba(224, 168, 62, 0.13);
+  --risk: #f9655c;
+  --risk-soft: rgba(249, 101, 92, 0.12);
+
+  /* 会话状态指示器的 CSS 状态色使用视觉稿指定的色值，避免散落字面量。 */
+  --status-wait: #ff7d00;
+  --status-wait-label: var(--brand);
+  --status-wait-label-soft: color-mix(in srgb, var(--brand) 20%, transparent);
+  --status-progress-start: #c9cdd4;
+  --status-progress-end: #202020;
+  --status-progress-marker: #c7cbd2;
+
+  /* ---- 派生色(实现别名,非新增语义角色;换肤时随 brand/中性一起改) ---- */
+  --brand-soft-edge: rgba(255, 149, 0, 0.34); /* brand-soft 容器的描边 */
+  --brand-hover: rgba(255, 149, 0, 0.16); /* brand-soft hover 提亮 */
+  --brand-surface: #382b1a; /* 品牌控件静态底色(按钮/选中容器) */
+  --brand-icon-filter: brightness(0) saturate(100%) invert(69%) sepia(99%)
+    saturate(1183%) hue-rotate(337deg) brightness(102%) contrast(101%);
+  /* 导航特有的当前项视觉角色。基础文字统一使用 --ink-strong/--ink-muted。 */
+  --nav-active: #cd7600;
+  --nav-list-active: #2d2e2f;
+  --ink-icon-filter: brightness(0) invert(1);
+  --brand-monochrome-logo-filter: brightness(0) invert(1);
+  --brand-notion-logo-background: transparent;
+  --ink-muted-icon-filter: brightness(0) invert(88%) sepia(94%) saturate(155%)
+    hue-rotate(-118deg) brightness(178%) contrast(8%);
+  --nav-active-icon-filter: brightness(0) saturate(100%) invert(42%) sepia(84%)
+    saturate(1200%) hue-rotate(14.2deg) brightness(94.2%) contrast(101%);
+  --surface-hover: var(--list-hover); /* 通用控件 hover */
+  --list-hover: #ffffff1a; /* 深色列表行 hover / selected：10% 白 */
+  --menu-bg: #353535;
+  --menu-border: var(--line2);
+  --menu-hover: var(--list-hover);
+  --surface-active: var(--list-hover); /* 行/导航选中 */
+  --surface-control-hover: var(--list-hover); /* 菜单/控件 hover */
+  --surface-control-active: var(--list-hover); /* 通用控件按下态 */
+  --field-control-bg: #0d0d0d; /* 表单输入面，避免使用灰阶页面底色 */
+  --field-control-border: #252525; /* 输入框与主输入框描边 */
+  /* 36px 圆形线框单 Icon 按钮；浅色模式覆写为视觉稿指定色值。 */
+  --icon-button-outline-bg: var(--surface);
+  --icon-button-outline-border: var(--line2);
+  --icon-button-outline-fg: var(--ink);
+  --icon-button-outline-hover-bg: var(--surface-control-hover);
+  --icon-button-outline-hover-border: var(--line2);
+  --icon-button-outline-disabled-bg: var(--sunken);
+  --icon-button-outline-disabled-border: var(--line2);
+  --icon-button-outline-disabled-fg: var(--ink3);
+  --icon-button-fg: var(--ink);
+  --icon-button-hover-bg: var(--list-hover);
+  --icon-button-disabled-fg: #9e9e9e;
+  --composer-bg: #262626; /* 多场景会话输入框填充 */
+  --composer-control-bg: #1a1a1a; /* 推荐项等嵌入式输入控件底色 */
+  --composer-control-hover-line: rgba(255, 255, 255, 0.22);
+  --composer-send-bg: #ff7d00;
+  --composer-send-hover: color-mix(
+    in srgb,
+    var(--composer-send-bg) 70%,
+    transparent
+  );
+  --overlay-scrim: color-mix(
+    in srgb,
+    var(--canvas) 52%,
+    transparent
+  ); /* 弹窗遮罩 */
+  --modal-text: #ffffff;
+  --modal-bg: #212121;
+  --modal-border: #ffffff0d;
+  /* 弹窗操作与深色卡片保持同一明度层级，避免出现浅色模式的灰底黑字。 */
+  --modal-cancel-bg: #242424;
+  --modal-cancel-fg: #f2f2f2;
+  --modal-primary-bg: #f2f2f2;
+  --modal-primary-fg: #0d0d0d;
+  --modal-danger-bg: #78070c;
+  --modal-danger-fg: #ff6f72;
+  --state-disabled-opacity: 0.72; /* 禁用控件 */
+  --ink-prose: #c9cbd1; /* 面板长文正文墨 */
+  --ok-dim: #7e9e8c; /* 子步骤 check 弱灰绿(de-emphasized;换肤随 ok 一并调) */
+
+  /* 滚动条在静息、悬浮和拖拽时保持同一颜色，避免聚焦后变深。 */
+  --sb-thumb: rgba(255, 255, 255, 0.12);
+  --sb-thumb-hover: var(--sb-thumb);
+  --sb-thumb-active: var(--sb-thumb);
+
+  /* ---- 品牌高光(与 brand 同源;深底直接用 assets/matter-avatar.svg) ---- */
+  --duck: #ff9500;
+  --duck-deep: #d97e00;
+  --duck-soft: rgba(255, 149, 0, 0.12);
+
+  /* ---- 成员色板(mc1–mc4 · 按加入序循环;深底版 = 同彩 rgba 叠底 + 低饱和亮 fg) ---- */
+  --mc1-bg: rgba(122, 168, 138, 0.16);
+  --mc1-fg: #a3c6b0; /* 灰绿 */
+  --mc2-bg: rgba(108, 152, 176, 0.16);
+  --mc2-fg: #9bbed1; /* 灰蓝 */
+  --mc3-bg: rgba(186, 156, 98, 0.16);
+  --mc3-fg: #cfb78d; /* 砂金 */
+  --mc4-bg: rgba(168, 126, 156, 0.16);
+  --mc4-fg: #c5a5ba; /* 藕紫 */
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f7f7f8;
+  --surface: #ffffff;
+  --sunken: #eff0f2;
+  --qa-surface: #ffffff;
+  --qa-collapsed-surface: #f0f0f0;
+  --qa-border: #f0f0f0;
+  --qa-skip-bg: #e0e2e5;
+
+  --ink: #0d0d0d;
+  --ink2: #595b63;
+  --ink3: #73757d;
+  --ink-strong: #0d0d0d;
+  --ink-muted: #686a72;
+
+  --line: rgba(24, 26, 31, 0.1);
+  --line2: rgba(24, 26, 31, 0.18);
+  --resize-divider: #dfe1e5;
+  --kg-team-icon: #ffffff;
+  --kg-member-icon: #ffffff;
+  --kg-knowledge-icon: #ffffff;
+
+  --brand: #ff9a2e;
+  --image-generation-dot: var(--brand);
+  --image-generation-progress-bg: var(--surface);
+  --image-generation-progress-border: #f0f0f0;
+  --brand-press: #d17b25;
+  --brand-soft: rgba(255, 154, 46, 0.12);
+  --brand-icon-filter: brightness(0) saturate(100%) invert(61.788%)
+    sepia(93.648%) saturate(1637.405%) hue-rotate(336.396deg)
+    brightness(110.523%) contrast(111.183%);
+  --brand-ink: #fff;
+
+  --ok: #27885a;
+  --ok-soft: rgba(39, 136, 90, 0.12);
+  --warn: #a86b00;
+  --warn-soft: rgba(168, 107, 0, 0.12);
+  --risk: #d00e17;
+  --risk-soft: rgba(200, 61, 61, 0.1);
+
+  --status-wait: var(--brand);
+  --status-wait-label: var(--brand);
+  --status-wait-label-soft: color-mix(in srgb, var(--brand) 20%, transparent);
+  --status-progress-start: #60636b;
+  --status-progress-end: #d8dade;
+  --status-progress-marker: #585b62;
+
+  --brand-soft-edge: rgba(255, 154, 46, 0.3);
+  --brand-hover: rgba(255, 154, 46, 0.14);
+  --brand-surface: #fff1e2;
+  --nav-active: var(--brand);
+  --nav-list-active: #e9eaed;
+  --ink-icon-filter: brightness(0) invert(5%); /* #0d0d0d */
+  --brand-monochrome-logo-filter: none;
+  --brand-notion-logo-background: #fff;
+  --ink-muted-icon-filter: brightness(0) saturate(100%) invert(40%) sepia(5%)
+    saturate(814%) hue-rotate(183deg) brightness(95%) contrast(87%);
+  --nav-active-icon-filter: var(--brand-icon-filter);
+  --surface-hover: var(--list-hover);
+  --list-hover: #0000000d; /* 浅色列表行 hover / selected：5% 黑 */
+  --menu-bg: #ffffff;
+  --menu-border: #ebebeb;
+  --menu-hover: var(--list-hover);
+  --surface-active: var(--list-hover);
+  --surface-control-hover: var(--list-hover);
+  --surface-control-active: var(--list-hover);
+  --field-control-bg: #ffffff;
+  --field-control-border: #e7e7e7;
+  --icon-button-outline-bg: var(--surface);
+  --icon-button-outline-border: var(--line2);
+  --icon-button-outline-fg: var(--ink);
+  --icon-button-outline-hover-bg: var(--list-hover);
+  --icon-button-outline-hover-border: var(--line2);
+  --icon-button-outline-disabled-bg: var(--sunken);
+  --icon-button-outline-disabled-border: var(--line2);
+  --icon-button-outline-disabled-fg: var(--ink3);
+  --icon-button-fg: var(--ink);
+  --icon-button-hover-bg: var(--list-hover);
+  --icon-button-disabled-fg: #9e9e9e;
+  --composer-bg: #f1f2f4;
+  --composer-control-bg: #ffffff;
+  --composer-control-hover-line: rgba(24, 26, 31, 0.24);
+  --composer-send-bg: var(--brand);
+  --composer-send-hover: color-mix(
+    in srgb,
+    var(--composer-send-bg) 78%,
+    transparent
+  );
+  --overlay-scrim: color-mix(in srgb, var(--canvas) 72%, transparent);
+  --modal-text: #0d0d0d;
+  --modal-bg: #ffffff;
+  --modal-border: #0000000d;
+  --modal-cancel-bg: rgba(240, 240, 240, 1);
+  --modal-cancel-fg: #0d0d0d;
+  --modal-primary-bg: var(--brand);
+  --modal-primary-fg: var(--brand-ink);
+  --modal-danger-bg: rgba(250, 231, 232, 1);
+  --modal-danger-fg: rgba(208, 14, 23, 1);
+  --state-disabled-opacity: 0.62;
+  --ink-prose: #383a41;
+  --ok-dim: #4d8066;
+
+  --sb-thumb: rgba(24, 26, 31, 0.16);
+  --sb-thumb-hover: var(--sb-thumb);
+  --sb-thumb-active: var(--sb-thumb);
+
+  --duck: var(--brand);
+  --duck-deep: #d17b25;
+  --duck-soft: var(--brand-soft);
+
+  --mc1-bg: rgba(55, 130, 88, 0.12);
+  --mc1-fg: #267447;
+  --mc2-bg: rgba(58, 120, 162, 0.12);
+  --mc2-fg: #28678e;
+  --mc3-bg: rgba(162, 112, 20, 0.12);
+  --mc3-fg: #8c5d0c;
+  --mc4-bg: rgba(145, 82, 130, 0.12);
+  --mc4-fg: #81456f;
+}
+
+/* 用户要求更强对比时，仅整体提升静息滚动条颜色。 */
+@media (prefers-contrast: more) {
+  :root {
+    --sb-thumb: rgba(255, 255, 255, 0.34);
+    --sb-thumb-hover: var(--sb-thumb);
+    --sb-thumb-active: var(--sb-thumb);
+  }
+  :root[data-theme='light'] {
+    --sb-thumb: rgba(24, 26, 31, 0.4);
+    --sb-thumb-hover: var(--sb-thumb);
+    --sb-thumb-active: var(--sb-thumb);
+  }
+}

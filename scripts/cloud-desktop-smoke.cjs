@@ -14,7 +14,7 @@ if (!process.versions.electron) {
 }
 
 const electron = require('electron')
-const { WebSocketServer } = require('../vendor/coopanion/runtime/node_modules/ws')
+const { WebSocketServer } = require('../minduck-matter-coopanion/runtime/node_modules/ws')
 const { app, BrowserWindow, webContents } = electron
 const temporary = process.argv[2]
 process.env.MINDUCK_USER_DATA_DIR = path.join(temporary, 'profile')
@@ -109,7 +109,7 @@ async function run() {
   Object.defineProperty(fakeElectron, 'shell', { value: { ...electron.shell, openExternal: async url => { external.push(url) } } })
   const noop = () => {}, noopAsync = async () => {}
   require('node:module')._load = function (request, ...args) {
-    if (request.endsWith('/companion/index.cjs')) return { createCompanion: () => ({ start: noopAsync, stop: noopAsync,
+    if (request.endsWith('/minduck-matter-coopanion/src/index.cjs')) return { createCompanion: () => ({ start: noopAsync, stop: noopAsync,
       hide: noopAsync, show: noopAsync, setTaskOutput: noop, openSettings: noop }) }
     if (request === './desktop-access/keys.cjs') return { createKeyProvider: () => ({}) }
     if (request === './desktop-access/service.cjs') return { createService: () => ({ policy: async () => {

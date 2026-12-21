@@ -1,0 +1,10 @@
+/build/
+node_modules/
+!runtime/node_modules/
+!runtime/node_modules/**
+__pycache__/
+*.pyc
+
+# Preserve the upstream runtime documentation in the isolated module.
+!runtime/docs/
+!runtime/docs/**

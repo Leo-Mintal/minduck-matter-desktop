@@ -4,7 +4,7 @@ const {once}=require('node:events')
 const http=require('node:http')
 const {createClientRuntime}=require('../src/client-runtime.cjs')
 const {connectDesktop}=require('../src/local-exec/connection.cjs')
-const {WebSocketServer}=require('../vendor/coopanion/runtime/node_modules/ws')
+const {WebSocketServer}=require('../minduck-matter-coopanion/runtime/node_modules/ws')
 const jwt=uid=>'h.'+Buffer.from(JSON.stringify({uid,exp:Date.now()/1000+600})).toString('base64url')+'.s'
 const origin='https://matter.test'
 const nativePermissions={localPermissions:{version:1,mode:'macos-native'}}

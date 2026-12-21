@@ -1,0 +1,12 @@
+/* Minduck Matter DS — 动效 tokens(07 §7 · 三档时长 + 唯一缓动)
+   只动 transform + opacity;进入动画、退出即时;一次只动一个平面;无 spring/bounce/stagger。
+   同级切换(换线程/tab/筛选)= 即时替换,无过渡；图片导航按明确交互要求使用移动选框与轻量预览淡入。
+   ambient 白名单(仅状态传达):stpulse 1.4s(.dot-st.run)· pulse 1.3s(.sd.run .pp)· runstat-shimmer 1.8s(.runstat--run)。
+   reduced-motion:进入动画与脉动全停;功能性加载圈保留。 */
+:root{
+  --dur-1:120ms;   /* @kind other */ /* 浮层/hover 显形(.menu) */
+  --dur-2:180ms;   /* @kind other */ /* qa/屏级内容(.qpop) */
+  --dur-3:220ms;   /* @kind other */ /* 面板(.panel) */
+  --dur-status-sweep:1.8s; /* @kind ambient */ /* 会话「正在思考」文字光效 */
+  --ease-out:cubic-bezier(.2,0,0,1);   /* @kind other */
+}

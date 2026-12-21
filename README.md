@@ -51,7 +51,7 @@ MINDUCK_MATTER_ORIGIN=http://localhost:8080 pnpm start
 | 前端构建和本地资源加载 | [Web 构建](scripts/build-web.cjs) · [资源加载](src/bundledFrontend.cjs) | `pnpm run build:web` 后运行 `pnpm run test:bundled-frontend` |
 | 启动激活 | [激活流程](src/desktop-access/) | `pnpm run test:desktop-access` |
 | 本机文件和命令执行 | [本机执行模块](src/local-exec/) | `pnpm run test:local-exec` |
-| 桌宠行为和形象 | [桌宠集成](src/companion/) · [运行时说明](vendor/coopanion/README.md) | `pnpm run check:companion` 后运行 `pnpm run test:companion` |
+| 桌宠行为和形象 | [桌宠集成](minduck-matter-coopanion/src/) · [运行时说明](minduck-matter-coopanion/README.md) | `pnpm run check:companion` 后运行 `pnpm run test:companion` |
 
 运行 `pnpm test` 执行全套 Node.js 测试。排查并行测试问题时，可用 `node --test --test-concurrency=1 scripts/*.test.cjs` 逐个文件重跑。涉及窗口的检查需要可用的 macOS 图形会话，建议先完成一次本地启动。
 

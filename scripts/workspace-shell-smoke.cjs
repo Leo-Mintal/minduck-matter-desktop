@@ -66,7 +66,7 @@ async function run() {
   Object.setPrototypeOf(TestWindow, BrowserWindow)
   Object.defineProperty(testElectron, 'BrowserWindow', { value: TestWindow })
   require('node:module')._load = function (request, ...args) {
-    if (request.endsWith('/companion/index.cjs')) return { createCompanion: () => companion }
+    if (request.endsWith('/minduck-matter-coopanion/src/index.cjs')) return { createCompanion: () => companion }
     if (request === './desktop-access/service.cjs') return { createService: () => ({
       policy: async () => true,
       restore: async () => { throw Object.assign(new Error('Fixture unactivated'), { code: 'device_unactivated' }) },

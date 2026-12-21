@@ -6,7 +6,7 @@ const os = require('node:os')
 const { createBrowserDevice, createStore } = require('../src/browser-device/controller.cjs')
 const { createTools } = require('../src/browser-device/tools.cjs')
 const { connectDesktop } = require('../src/local-exec/connection.cjs')
-const { WebSocketServer } = require('../vendor/coopanion/runtime/node_modules/ws')
+const { WebSocketServer } = require('../minduck-matter-coopanion/runtime/node_modules/ws')
 const origin = 'https://matter.test'
 const jwt = uid => 'h.' + Buffer.from(JSON.stringify({ uid, exp: Date.now() / 1000 + 600 })).toString('base64url') + '.s'
 const safeStorage = { isEncryptionAvailable: () => true, encryptString: value => Buffer.from('encrypted:' + value), decryptString: value => value.toString().slice(10) }

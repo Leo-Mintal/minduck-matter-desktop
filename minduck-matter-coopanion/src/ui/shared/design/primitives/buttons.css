@@ -1,0 +1,51 @@
+/* ---------- §1 按钮(唯一一套 · 08 §1) ----------
+   组件通过 Button 的 variant / shape / size / block 组合使用；旧 .b-* 类保留兼容。 */
+.b{--button-size:var(--size-control);display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:var(--sp-1-5);min-block-size:var(--button-size);font:inherit;font-size:var(--fs-body);line-height:1.2;color:var(--ink);white-space:nowrap}
+.b:disabled{cursor:not-allowed;opacity:var(--state-disabled-opacity)}
+.b-shortcut{display:inline-flex;flex:none;align-items:center;justify-content:center;padding:1px var(--sp-1);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--r-inline);background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;font-size:var(--fs-small);line-height:1.2;opacity:.65;white-space:nowrap}
+.b-primary{color:var(--brand-ink);background:var(--brand);border:1px solid var(--brand);border-radius:8px;padding:var(--sp-2) var(--sp-4);cursor:pointer;line-height:1.2}
+.b-primary:hover:not(:disabled){background:var(--brand-press);border-color:var(--brand-press)}
+.b-secondary{color:var(--ink);background:transparent;border:1px solid var(--brand);border-radius:8px;padding:var(--sp-2) var(--sp-4);cursor:pointer;line-height:1.2}
+.b-secondary:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 10%,transparent);border-color:var(--brand-press)}
+.b-tertiary,.b-ghost{color:var(--ink);background:transparent;border:1px solid var(--line2);border-radius:8px;padding:var(--sp-2) var(--sp-4);cursor:pointer;line-height:1.2}
+.b-tertiary:hover:not(:disabled),.b-ghost:hover:not(:disabled){background:var(--surface-control-hover);color:var(--ink)}
+/* 方形单 Icon Button 与圆形 icon Button 共用尺寸和交互色，仅保留 8px 方角。 */
+.b-tertiary.b-square{border-color:transparent;border-radius:var(--r-row);background:transparent;color:var(--icon-button-fg)}
+.b-tertiary.b-square:not(:disabled):is(:hover,:focus-visible){border-color:transparent;background:var(--list-hover);color:var(--icon-button-fg)}
+.b-tertiary.b-square:disabled{opacity:1;border-color:transparent;background:transparent;color:var(--icon-button-disabled-fg)}
+/* soft = 中性实心。给同级的重复行动使用，避免多个主题色主按钮互相竞争。 */
+.b-soft{background:var(--sunken);border:0;border-radius:8px;padding:var(--sp-2) var(--sp-4);cursor:pointer;line-height:1.2}
+.b-soft:hover:not(:disabled){background:var(--surface-active)}
+.b-contrast{color:var(--canvas);background:var(--ink-strong);border:1px solid var(--ink-strong);border-radius:8px;padding:var(--sp-2) var(--sp-4);cursor:pointer;line-height:1.2}
+.b-contrast:hover:not(:disabled){background:var(--ink2);border-color:var(--ink2)}
+.b-contrast:disabled{opacity:1;color:var(--ink3);background:var(--sunken);border-color:var(--sunken)}
+.b-danger{color:var(--brand-ink);background:var(--risk);border:1px solid var(--risk);border-radius:8px;padding:var(--sp-2) var(--sp-4);cursor:pointer;line-height:1.2}
+.b-danger:hover:not(:disabled){background:var(--risk);border-color:var(--risk)}
+.b-link{--button-link-hover:var(--duck-deep);min-block-size:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--brand);cursor:pointer;font:inherit;line-height:inherit;text-align:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;white-space:inherit;vertical-align:baseline;transition:color var(--dur-1) var(--ease-out)}
+.b-link:hover:not(:disabled){background:transparent;color:var(--button-link-hover)}
+.b-link:focus-visible{outline:var(--border-width-strong) solid var(--brand);outline-offset:var(--sp-0-5)}
+.b-link:disabled{cursor:not-allowed;opacity:var(--state-disabled-opacity)}
+.b-pill{border-radius:var(--r-pill)}
+.b-compact{padding-inline:var(--sp-3)}
+.b-sm{--button-size:var(--size-control-sm);padding:var(--sp-1) 6px}
+.b-md{--button-size:var(--size-control)}
+.b-lg{--button-size:var(--size-control-lg)}
+.b-square,.b-round{inline-size:var(--button-size);block-size:var(--button-size);min-inline-size:var(--button-size);min-block-size:var(--button-size);padding:0}
+.b-round{border-radius:var(--r-pill)}
+/* 圆形线框单 Icon 按钮：仅作用于 tertiary + round，避免覆盖主题色发送按钮。 */
+.b-tertiary.b-round{color:var(--icon-button-outline-fg);background:var(--icon-button-outline-bg);border-color:var(--icon-button-outline-border)}
+.b-tertiary.b-round:hover:not(:disabled){color:var(--icon-button-outline-fg);background:var(--icon-button-outline-hover-bg);border-color:var(--icon-button-outline-hover-border)}
+.b-tertiary.b-round:disabled{opacity:1;color:var(--icon-button-outline-disabled-fg);background:var(--icon-button-outline-disabled-bg);border-color:var(--icon-button-outline-disabled-border)}
+/* icon = 默认 32px 纯图标操作；sm/md/lg 继续复用公共按钮尺寸。 */
+.b-icon{--icon-button-size:var(--size-icon-button);inline-size:var(--icon-button-size);block-size:var(--icon-button-size);min-inline-size:var(--icon-button-size);min-block-size:var(--icon-button-size);padding:0;border:0;border-radius:var(--r-pill);background:transparent;color:var(--icon-button-fg);cursor:pointer;transition:background var(--dur-1) var(--ease-out),color var(--dur-1) var(--ease-out)}
+.b-icon.b-sm{--icon-button-size:var(--size-control-sm)}
+.b-icon.b-md{--icon-button-size:var(--size-control)}
+.b-icon.b-lg{--icon-button-size:var(--size-control-lg)}
+.b-icon:not(:disabled):is(:hover,:focus-visible){background:var(--list-hover);color:var(--icon-button-fg)}
+.b-icon:disabled{cursor:not-allowed;opacity:1;background:transparent;color:var(--icon-button-disabled-fg)}
+.b-icon-glyph{display:block;inline-size:var(--size-icon-md);block-size:var(--size-icon-md);flex:none;background:currentColor}
+.b-block{display:flex;width:100%}
+.clear-button{display:grid;inline-size:var(--size-icon-xs);block-size:var(--size-icon-xs);margin:0;padding:0;place-items:center;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.clear-button:disabled{cursor:not-allowed;opacity:var(--state-disabled-opacity)}
+.clear-button:not(:disabled):is(:hover,:focus-visible){color:var(--ink)}
+.clear-button:focus-visible{outline:var(--border-width-strong) solid currentColor;outline-offset:var(--sp-0-5)}

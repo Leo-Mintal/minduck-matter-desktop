@@ -1,0 +1,50 @@
+/* Minduck Matter DS — 文字只分页面标题、正文、辅助三档。 */
+:root {
+  /* PingFang SC 走系统安装（macOS/iOS 自带），不自托管；其余平台回退 Noto/系统字体。 */
+  --font-ui: "PingFang SC", "Inter", "Noto Sans SC", system-ui, sans-serif;
+  --font-disp: var(--font-ui);
+  --font-serif: var(--font-ui);
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* 页面标题 24px，正文 14px，辅助文字 12px。 */
+  --fs-page-title: 1.5rem; /* 所有页面主标题(24px) */
+  --fs-body: 0.875rem;
+  --fs-small: 0.75rem;
+  /* 兼容存量语义名，值不再分叉。 */
+  --fs-display: var(--fs-page-title);
+  --fs-h: var(--fs-body);
+  --fs-section: var(--fs-body);
+  --fs-micro: var(--fs-small);
+  --fs-meta: var(--fs-small);
+  --kg-core-label-size: 8.6px;
+  --kg-label-size: 8px;
+
+  --lh-tight: 1.2;
+  --lh-normal: 1.5;
+  --lh-prose: 1.65;
+}
+html[lang="en"] {
+  --font-ui: "Inter", system-ui, sans-serif;
+}
+html[lang="ja"] {
+  --font-ui:
+    "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
+}
+body,
+body * {
+  font-family: var(--font-ui) !important;
+  font-style: normal !important;
+  font-weight: 400;
+  letter-spacing: 0 !important;
+}
+body {
+  color: var(--ink);
+  text-rendering: optimizeLegibility;
+  line-height: 1.5;
+}
+
+@media (max-width: 48rem) {
+  :root {
+    --fs-body: 0.8125rem;
+  }
+}

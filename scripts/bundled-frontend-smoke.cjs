@@ -16,7 +16,7 @@ if (!process.versions.electron) {
 
 const { app, BrowserWindow, net, protocol, session } = require('electron')
 const { createBundledFrontendHandler, installBundledFrontend } = require('../src/bundledFrontend.cjs')
-const { installMatterTaskMonitor } = require('../src/companion/task-monitor.cjs')
+const { installMatterTaskMonitor } = require('../minduck-matter-coopanion/src/task-monitor.cjs')
 const { createService, signingText } = require('../src/desktop-access/service.cjs')
 const crypto = require('node:crypto')
 

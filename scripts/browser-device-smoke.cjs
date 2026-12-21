@@ -11,7 +11,7 @@ if (!process.versions.electron) {
 }
 const { app, BrowserWindow, WebContentsView, session, net, nativeImage, safeStorage } = require('electron')
 const fs = require('node:fs/promises'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict')
-const { WebSocketServer } = require('../vendor/coopanion/runtime/node_modules/ws')
+const { WebSocketServer } = require('../minduck-matter-coopanion/runtime/node_modules/ws')
 const { AgentBrowserCompatibility } = require('../src/agentBrowserCompatibility.cjs')
 const { createClientRuntime } = require('../src/client-runtime.cjs')
 app.setPath('userData', path.join(process.argv[2], 'profile'))

@@ -22,8 +22,8 @@ AuthKey_*.p8
 *.mobileprovision
 
 # The pinned Coopanion runtime includes its own upstream dependencies.
-!vendor/coopanion/runtime/node_modules/
-!vendor/coopanion/runtime/node_modules/**
+!minduck-matter-coopanion/runtime/node_modules/
+!minduck-matter-coopanion/runtime/node_modules/**
 
 AGENTS.md
 CLAUDE.md

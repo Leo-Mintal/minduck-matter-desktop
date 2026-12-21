@@ -14,7 +14,7 @@ const { createStore, EXECUTION_POLICY } = require('../src/local-exec/store.cjs')
 const { createPairing, deviceSocketURL } = require('../src/local-exec/pairing.cjs')
 const { connectDesktop } = require('../src/local-exec/connection.cjs')
 const { createController } = require('../src/local-exec/controller.cjs')
-const { WebSocketServer } = require('../vendor/coopanion/runtime/node_modules/ws')
+const { WebSocketServer } = require('../minduck-matter-coopanion/runtime/node_modules/ws')
 
 const meta = { conversation_id: 'conv1', conversation_title: 'Project' }
 const jwt = uid => 'header.' + Buffer.from(JSON.stringify({ uid, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.signature'

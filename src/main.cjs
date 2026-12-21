@@ -3,7 +3,7 @@ require('electron').app.commandLine.appendSwitch('lang', 'zh-CN')
 
 // The pet uses this executable in an isolated child, before the business shell boots.
 if (process.argv.includes('--minduck-companion-host')) {
-  require('./companion/host.cjs')
+  require('../minduck-matter-coopanion/src/host.cjs')
   return
 }
 
@@ -15,10 +15,10 @@ const { createClientRuntime } = require('./client-runtime.cjs')
 const { createController } = require('./local-exec/controller.cjs')
 const { createAccessDialog } = require('./local-exec/access-dialog.cjs')
 const { installBundledFrontend } = require('./bundledFrontend.cjs')
-const { createCompanion } = require('./companion/index.cjs')
-const { activateMatterWindow } = require('./companion/matter-actions.cjs')
-const { createMatterTaskBridge } = require('./companion/task-bridge.cjs')
-const { handleMatterQa } = require('./companion/qa-actions.cjs')
+const { createCompanion } = require('../minduck-matter-coopanion/src/index.cjs')
+const { activateMatterWindow } = require('../minduck-matter-coopanion/src/matter-actions.cjs')
+const { createMatterTaskBridge } = require('../minduck-matter-coopanion/src/task-bridge.cjs')
+const { handleMatterQa } = require('../minduck-matter-coopanion/src/qa-actions.cjs')
 const {
   MATTER_BROWSER_EXTENSION_NAME,
   getAgentBrowserSession,

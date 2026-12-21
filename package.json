@@ -11,11 +11,11 @@
   "scripts": {
     "icon": "scripts/build-icon.sh",
     "build:web": "node scripts/build-web.cjs",
-    "build:companion-qa": "node scripts/build-companion-qa.cjs",
+    "build:companion-qa": "node minduck-matter-coopanion/scripts/build-companion-qa.cjs",
     "build:desktop-access": "node scripts/build-desktop-access.cjs",
     "prestart": "pnpm run check:companion && pnpm run build:desktop-access && pnpm run build:web",
     "start": "electron .",
-    "test": "node --test scripts/*.test.cjs",
+    "test": "node --test scripts/*.test.cjs minduck-matter-coopanion/scripts/*.test.cjs",
     "test:local-exec": "node scripts/local-exec-smoke.cjs",
     "test:browser-device": "node scripts/browser-device-smoke.cjs",
     "test:bundled-frontend": "node scripts/bundled-frontend-smoke.cjs",
@@ -31,8 +31,8 @@
     "chromium:start": "node minduck-matter-chromium/scripts/launch.cjs",
     "chromium:smoke": "node minduck-matter-chromium/scripts/extension-smoke.cjs",
     "chromium:dist:mac": "bash minduck-matter-chromium/scripts/package-macos.sh",
-    "check:companion": "node scripts/check-companion.cjs",
-    "test:companion": "node scripts/companion-smoke.cjs",
+    "check:companion": "node minduck-matter-coopanion/scripts/check-companion.cjs",
+    "test:companion": "node minduck-matter-coopanion/scripts/companion-smoke.cjs",
     "test:browser-chrome": "electron scripts/browser-chrome-smoke.cjs",
     "test:desktop-update": "electron scripts/desktop-update-smoke.cjs",
     "test:permission-settings": "electron scripts/browser-chrome-smoke.cjs --permission-settings-only",
@@ -54,6 +54,7 @@
     },
     "files": [
       "src/**",
+      "minduck-matter-coopanion/src/**",
       "web-dist/**",
       "extensions/**",
       "package.json"
@@ -72,30 +73,30 @@
         "to": "Assets.car"
       },
       {
-        "from": "vendor/coopanion/runtime",
+        "from": "minduck-matter-coopanion/runtime",
         "to": "companion-runtime",
         "filter": [
           "**/*"
         ]
       },
       {
-        "from": "vendor/coopanion/LICENSE",
+        "from": "minduck-matter-coopanion/LICENSE",
         "to": "companion-notices/LICENSE"
       },
       {
-        "from": "vendor/coopanion/UPSTREAM.json",
+        "from": "minduck-matter-coopanion/UPSTREAM.json",
         "to": "companion-notices/UPSTREAM.json"
       },
       {
-        "from": "vendor/coopanion/README.md",
+        "from": "minduck-matter-coopanion/README.md",
         "to": "companion-notices/README.md"
       },
       {
-        "from": "src/companion/figures",
+        "from": "minduck-matter-coopanion/figures",
         "to": "companion-figures"
       },
       {
-        "from": "vendor/coopanion/runtime/node_modules",
+        "from": "minduck-matter-coopanion/runtime/node_modules",
         "to": "companion-runtime/node_modules",
         "filter": [
           "**/*"

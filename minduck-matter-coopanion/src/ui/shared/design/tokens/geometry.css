@@ -1,0 +1,145 @@
+/* Minduck Matter DS — 形态 tokens:间距 · 圆角 · 阴影
+   间距 = 4pt 栅格(4/8/12/16/18/20/24/32);紧凑菜单列表统一使用 2px。
+   圆角阶(实际使用值):行内件 5–7 · 控件/行 8–9 · 菜单选项 12 · 卡 11–12 · 大框(composer/qpop) 13–14 · 大面板/菜单外层 16–20 · 画布 20 · 胶囊 999。
+   描边优先于阴影:rgba 发丝线 line 分隔一切;深色体系里阴影 = 大模糊深黑,
+   制造暗部层次与实体感(浮层专用,卡片默认无阴影)。 */
+:root {
+  --sp-0: 0.125rem; /* 紧凑菜单项间距 */
+  --sp-0-5: 0.1875rem;
+  --sp-1: 0.25rem;
+  --sp-1-5: 0.375rem;
+  --sp-2: 0.5rem;
+  --sp-2-5: 0.625rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-4-25: 1.125rem;
+  --sp-4-5: 1.25rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+
+  /* 左侧栏相邻纯图标操作的间距；图标与文字使用 --sp-1-5。 */
+  --sidebar-icon-gap: var(--sp-2-5);
+
+  /* 运行时拖拽布局读取这些 Token 的数值，必须保持 px。 */
+  --size-nav: 260px;
+  --size-nav-collapsed: 52px;
+  --size-viewport-compact: 1024px;
+  --size-pane: 380px;
+  --size-panel: 384px;
+  --size-pane-min: 380px;
+  --size-panel-min: 380px;
+  --size-pane-max: 560px;
+  --size-panel-reserve: 300px;
+  --size-pane-reserve: 360px;
+  --ratio-panel-max: 0.82;
+  /* 组件尺度随根字号缩放，桌面 16px 根字号下与原像素值一致。 */
+  --size-menu-context: 10.25rem;
+  --size-menu-account: 14.25rem;
+  --size-menu-max: 230px;
+  --size-icon: 1.125rem;
+  --size-icon-xs: 1rem;
+  --size-icon-sm: 0.875rem;
+  --size-icon-md: 1.25rem;
+  --size-icon-lg: 1.5rem;
+  --size-icon-button: 2rem;
+  --size-user-message-action-band: 3.5rem;
+  --size-control-xs: 1.5rem;
+  --size-logo: 1.5rem;
+  --size-logo-sm: 1.375rem;
+  --size-logo-lg: 2rem;
+  --size-sidebar-logo: 28px;
+  --size-avatar: 1.75rem;
+  --size-avatar-lg: 2rem;
+  --size-control-sm: 1.75rem;
+  --size-control: 1.875rem;
+  --size-control-lg: 2.25rem;
+  --size-control-xl: 2.75rem;
+  --size-qa-action-wide: 3rem;
+  --size-qa-action-height: 1.75rem;
+  --size-attachment-card-width: 122px;
+  --size-attachment-card-height: 3.75rem;
+  --size-composer-hero: 46.875rem;
+  --inset-chat-composer: 1.25rem;
+  --size-auth-content: 20rem;
+  --size-feedback-toast: 2.5rem;
+  --size-handle: 1.375rem;
+  --size-handle-lg: 2.5rem;
+  --size-status-dot: 0.625rem;
+  --size-status-dot-sm: 0.375rem;
+  --size-status-progress: 0.75rem;
+  --size-status-progress-ring: var(--border-width-strong);
+  --size-status-progress-marker: 0.0625rem;
+  --border-width: 1px;
+  --border-width-strong: 0.09375rem;
+  --border-width-emphasis: 0.125rem;
+
+  /* 浮层与可拖拽分界的精细几何；组件通过语义名引用，避免散落像素值。 */
+  --offset-menu-popover: 1px;
+  --offset-resize-anchor: 0.3125rem;
+  --size-resize-hit-area: calc(var(--offset-resize-anchor) * 2 + var(--border-width));
+  --spread-resize-focus: 0.03125rem;
+  --blur-overlay: 0.3125rem;
+  --blur-modal-backdrop: 0.3125rem; /* 5px; backdrop-filter 不支持百分比 */
+  --inset-compact: calc(var(--sp-0) / 2);
+
+  /* 图谱控件与资产地图尺寸；Canvas 运行时读取，需保持 px。 */
+  --kg-ring-width: 1.35px;
+  --kg-pointer-padding: 18px;
+  --kg-core-radius: 34px;
+  --kg-domain-radius: 18px;
+  --kg-node-radius: 18px;
+  --kg-label-gap: 6px;
+  --kg-label-latin-ratio: 0.58;
+  --kg-a11y-size: 1px;
+  --kg-a11y-offset: -1px;
+
+  --r-inline: 0.375rem; /* 行内小件(头像格/签号) */
+  --r-control: 0.5625rem; /* 按钮/控件 */
+  --r-row: 0.5rem; /* 侧栏行/列表行 */
+  --r-card: 0.75rem; /* 卡片 */
+  --r-box: 0.8125rem; /* composer/qpop 大框 */
+  --r-panel: 1rem; /* 大面板 */
+  --r-menu: 1.25rem; /* 下拉菜单外层 */
+  --r-menu-option: 0.75rem; /* 下拉菜单选项 */
+  --r-composer: 1.75rem; /* 多场景会话输入框 */
+  --r-attachment-card: 1.25rem;
+  --r-pill: 62.4375rem; /* 胶囊 */
+
+  /* 滚动条(实现见 primitives/scrollbar.css):槽宽 - 2×pad = 可视 thumb 宽(主档 6 / 密集档 4) */
+  --sb-w: 0.5rem; /* 主档:转录/面板/侧栏/库/设置等大滚动面 */
+  --sb-w-sm: 0.375rem; /* 密集档:代码块/公式/横向条/自增高输入框 */
+  --sb-pad: 0.0625rem; /* thumb 与容器边的留白 */
+
+  /* 阴影(深色体系:rgba(0,0,0,.35–.6) 大模糊;focus = 白阶微光环,克制) */
+  --shadow-hero: 0 0.75rem 2.25rem rgba(0, 0, 0, 0.45); /* hero composer/浮起输入框 */
+  --shadow-focus:
+    0 0 0 0.1875rem rgba(244, 245, 248, 0.07),
+    0 0.5rem 1.75rem rgba(0, 0, 0, 0.45); /* 输入框激活(白阶微光) */
+  --shadow-qpop: 0 0.5rem 1.625rem rgba(0, 0, 0, 0.45); /* composer 问答 */
+  --shadow-menu: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.32); /* 菜单/通知卡 */
+  --shadow-image-generation-progress: 0 0 24px rgba(0, 0, 0, 0.09);
+  --shadow-overlay: -0.875rem 0 2.25rem rgba(0, 0, 0, 0.5); /* 预览浮层加强档 */
+  --shadow-seg: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.3); /* seg 选中钮 */
+  --shadow-seg-uniform: 0 0 0.125rem rgba(0, 0, 0, 0.3); /* 公共 Tab 选中钮 */
+
+  /* 菜单使用固定的空间规格，供所有下拉和上下文菜单复用。 */
+  --inset-menu: 0.5rem;
+  --inset-menu-option-block: 0.5rem;
+  --inset-menu-option-inline: 0.625rem;
+  --gap-menu-icon: 0.375rem;
+}
+
+:root[data-theme='light'] {
+  --shadow-hero:
+    0 0.25rem 2.5rem rgba(0, 0, 0, 0.024),
+    0 0.125rem 0.25rem rgba(0, 0, 0, 0.04);
+  --shadow-focus:
+    0 0 0 0.1875rem rgba(204, 118, 0, 0.16),
+    0 0.5rem 1.75rem rgba(24, 26, 31, 0.14);
+  --shadow-qpop: 0 0.5rem 1.625rem rgba(24, 26, 31, 0.14);
+  --shadow-menu: 0 0.5rem 1.5rem rgba(24, 26, 31, 0.1);
+  --shadow-overlay: -0.875rem 0 2.25rem rgba(24, 26, 31, 0.18);
+  --shadow-seg: 0 0.0625rem 0.125rem rgba(24, 26, 31, 0.18);
+  --shadow-seg-uniform: 0 0 0.125rem rgba(24, 26, 31, 0.18);
+}
