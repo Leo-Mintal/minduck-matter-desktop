@@ -275,7 +275,7 @@ static napi_value openServiceSettings(napi_env env, napi_callback_info info) {
     serviceActions.editable = editable;
     serviceActions.response = NSModalResponseContinue;
     NSView *accessory = [[NSView alloc] initWithFrame:NSMakeRect(0,0,360,52)];
-    NSTextField *label = [NSTextField labelWithString:@"HTTPS 服务根地址"];
+    NSTextField *label = [NSTextField labelWithString:@"服务根地址"];
     label.frame = NSMakeRect(0,32,360,20);
     [accessory addSubview:label];
     serviceInput = [[NSTextField alloc] initWithFrame:NSMakeRect(0,0,360,24)];

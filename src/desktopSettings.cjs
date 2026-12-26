@@ -5,6 +5,7 @@ const { normalizeMatterOrigin } = require('./matterService.cjs')
 
 // Keep the legacy filename so existing service, panel and permission preferences survive.
 const DESKTOP_SETTINGS_FILE = 'agent-settings.json'
+const LEGACY_LOCAL_DEFAULTS = new Set(['http://localhost:3001', 'http://127.0.0.1:3001'])
 
 function desktopSettingsPath(userDataDirectory) {
   if (typeof userDataDirectory !== 'string' || !userDataDirectory) {
@@ -42,15 +43,17 @@ function loadDesktopSettings(userDataDirectory) {
   return {
     fullDiskAccessPromptAcknowledged: parsed.fullDiskAccessPromptAcknowledged === true,
     rightPanelWidth: Number.isSafeInteger(parsed.rightPanelWidth) && parsed.rightPanelWidth > 0 ? parsed.rightPanelWidth : null,
-    matterOrigin: savedMatterOrigin(parsed.matterOrigin),
+    matterOrigin: savedMatterOrigin(parsed.matterOrigin, parsed.matterOriginExplicit),
   }
 }
 
 // A service address the current rules reject falls back to the default without discarding other fields.
-function savedMatterOrigin(value) {
+function savedMatterOrigin(value, explicit) {
   if (typeof value !== 'string') return null
   try {
-    return normalizeMatterOrigin(value)
+    const origin = normalizeMatterOrigin(value)
+    // Older builds wrote the development default even when the user never selected it.
+    return LEGACY_LOCAL_DEFAULTS.has(origin) && explicit !== true ? null : origin
   } catch {
     return null
   }
@@ -70,6 +73,7 @@ function saveDesktopSettings(userDataDirectory, settings) {
     fullDiskAccessPromptAcknowledged: settings.fullDiskAccessPromptAcknowledged,
     rightPanelWidth: settings.rightPanelWidth,
     matterOrigin: settings.matterOrigin,
+    matterOriginExplicit: LEGACY_LOCAL_DEFAULTS.has(settings.matterOrigin) ? true : undefined,
   })
   try {
     fs.mkdirSync(userDataDirectory, { recursive: true, mode: 0o700 })

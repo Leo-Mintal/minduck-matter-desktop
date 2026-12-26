@@ -2,7 +2,7 @@ const path = require('node:path')
 
 function settingsDetail(state, error = '') {
   const lines = [
-    '私有部署或本地开发时可修改服务根地址，保存后将重启应用。',
+    '保存后将重启应用。建议使用 HTTPS。HTTP 不加密，仅限本机和可信内网的 IPv4 地址。',
     `当前生效：${state.effectiveOrigin}`,
     `默认地址：${state.defaultOrigin}`,
   ]

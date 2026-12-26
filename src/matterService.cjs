@@ -1,6 +1,15 @@
+const { isIPv4 } = require('node:net')
+
 const DEFAULT_MATTER_ORIGIN = 'https://matter.minduck.com'
-const TEST_MATTER_ORIGIN = 'http://192.168.11.70:3001'
-const TRUSTED_HTTP_ORIGINS = new Set([TEST_MATTER_ORIGIN, 'http://192.168.11.70:8080'])
+
+function allowsLocalHTTP(hostname) {
+  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return true
+  // Check the parsed IP itself. Hostnames must use HTTPS even if they resolve to a private network.
+  if (!isIPv4(hostname)) return false
+  const [first, second] = hostname.split('.').map(Number)
+  return first === 10 || (first === 172 && second >= 16 && second <= 31)
+    || (first === 192 && second === 168)
+}
 
 function normalizeMatterOrigin(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 2_048) {
@@ -11,13 +20,13 @@ function normalizeMatterOrigin(value) {
   try {
     url = new URL(value.trim())
   } catch {
-    throw new Error('Matter 服务地址必须是有效的 HTTPS 网址')
+    throw new Error('请输入有效的 HTTP 或 HTTPS 服务根地址')
   }
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  const trustedHTTPOrigin = url.protocol === 'http:' && TRUSTED_HTTP_ORIGINS.has(url.origin)
-  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && (loopback || trustedHTTPOrigin)))
-    || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('请填写 HTTPS 服务根地址；仅本机开发地址和内置测试服可使用 HTTP')
+  if (!['http:', 'https:'].includes(url.protocol) || url.href !== url.origin + '/') {
+    throw new Error('请填写 HTTP 或 HTTPS 服务根地址，去掉账号、密码、路径、查询参数和片段')
+  }
+  if (url.protocol === 'http:' && !allowsLocalHTTP(url.hostname)) {
+    throw new Error('HTTP 仅限本机和内网 IPv4 地址，公网地址和其他域名请使用 HTTPS')
   }
   return url.origin
 }

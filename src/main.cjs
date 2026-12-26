@@ -732,13 +732,7 @@ function currentDesktopSettings() {
 }
 
 function loadMatterOrigin() {
-  const configuredOrigin = currentDesktopSettings().matterOrigin
-  // Older builds persisted the local development default. Treat that value as
-  // unset so an installed app uses the current packaged default instead.
-  const settingsOrigin = configuredOrigin === 'http://localhost:3001'
-    || configuredOrigin === 'http://127.0.0.1:3001'
-    ? null
-    : configuredOrigin
+  const settingsOrigin = currentDesktopSettings().matterOrigin
   const environmentOrigin = process.env.MINDUCK_MATTER_ORIGIN
   try {
     return resolveMatterOrigin(settingsOrigin, environmentOrigin)

@@ -47,13 +47,23 @@ test('keeps legacy desktop preferences and ignores retired local chat switches',
   assert.deepEqual(JSON.parse(fs.readFileSync(settingsPath, 'utf8')), settings)
 }))
 
-test('persists and reloads the HTTP test service on port 8080', () => withSettings((directory) => {
-  const settings = {
-    fullDiskAccessPromptAcknowledged: true, rightPanelWidth: 700, matterOrigin: 'http://192.168.11.70:8080',
+test('persists and reloads HTTP service addresses across LAN and VPN changes', () => withSettings((directory) => {
+  for (const matterOrigin of ['http://192.168.11.70:8080', 'http://10.8.0.70:8080', 'http://192.168.11.70:8081']) {
+    const settings = { fullDiskAccessPromptAcknowledged: true, rightPanelWidth: 700, matterOrigin }
+    saveDesktopSettings(directory, settings)
+    assert.deepEqual(JSON.parse(fs.readFileSync(desktopSettingsPath(directory), 'utf8')), settings)
+    assert.deepEqual(loadDesktopSettings(directory), settings)
   }
-  saveDesktopSettings(directory, settings)
-  assert.deepEqual(JSON.parse(fs.readFileSync(desktopSettingsPath(directory), 'utf8')), settings)
-  assert.deepEqual(loadDesktopSettings(directory), settings)
+}))
+
+test('ignores the legacy local default but honors newly saved local port 3001', () => withSettings((directory) => {
+  for (const matterOrigin of ['http://localhost:3001', 'http://127.0.0.1:3001']) {
+    const settings = { fullDiskAccessPromptAcknowledged: true, rightPanelWidth: 700, matterOrigin }
+    fs.writeFileSync(desktopSettingsPath(directory), JSON.stringify(settings))
+    assert.deepEqual(loadDesktopSettings(directory), { ...settings, matterOrigin: null })
+    saveDesktopSettings(directory, settings)
+    assert.deepEqual(loadDesktopSettings(directory), settings)
+  }
 }))
 
 test('rejects invalid desktop settings and malformed saved data', () => withSettings((directory) => {

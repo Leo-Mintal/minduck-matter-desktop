@@ -49,10 +49,18 @@ test('native save validates and persists the address before restarting', async t
   assert.equal(f.calls.closed, 1)
 })
 
+test('saving a VPN service root normalizes it before restarting once', async t => {
+  const f = fixture(t); f.controller.show()
+  await f.respond('save', ' http://10.8.0.70:8080/ ')
+  assert.deepEqual(f.calls.saved, ['http://10.8.0.70:8080'])
+  assert.equal(f.calls.closed, 1)
+  assert.equal(f.calls.restarted, 1)
+})
+
 test('invalid input and disk failures keep the prompt open and never restart', async t => {
   const f = fixture(t); f.controller.show()
   await f.respond('save', 'http://untrusted.example.com')
-  assert.match(f.calls.updated.at(-1)[0], /请填写 HTTPS 服务根地址/)
+  assert.match(f.calls.updated.at(-1)[0], /公网.*HTTPS/)
   f.failSave(new Error('无法写入设置文件'))
   await f.respond('save', 'https://private.example.com')
   assert.match(f.calls.updated.at(-1)[0], /无法写入设置文件/)

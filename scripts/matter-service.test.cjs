@@ -15,15 +15,32 @@ test('uses the packaged production origin unless an override is configured', () 
   assert.equal(resolveMatterOrigin('https://custom.example.com', 'http://localhost:3001'), 'http://localhost:3001')
 })
 
-test('accepts HTTPS origins, loopback HTTP origins, and the exact packaged HTTP test origins', () => {
+test('accepts HTTPS and local or private IPv4 HTTP origins on custom ports', () => {
   assert.equal(normalizeMatterOrigin(' https://matter.example.com/ '), 'https://matter.example.com')
-  assert.equal(normalizeMatterOrigin('http://127.0.0.1:3001'), 'http://127.0.0.1:3001')
-  assert.equal(normalizeMatterOrigin('http://192.168.11.70:3001/'), 'http://192.168.11.70:3001')
-  assert.equal(normalizeMatterOrigin(' http://192.168.11.70:8080/ '), 'http://192.168.11.70:8080')
-  assert.equal(resolveMatterOrigin('http://192.168.11.70:8080', null), 'http://192.168.11.70:8080')
-  assert.equal(resolveMatterOrigin(null, 'http://192.168.11.70:8080'), 'http://192.168.11.70:8080')
-  for (const value of ['http://example.com', 'http://192.168.11.70', 'http://192.168.11.70:8081', 'http://192.168.11.71:3001', 'http://192.168.11.71:8080', 'http://192.168.11.70.evil.test:8080', 'http://192.168.11.70:8080/api', 'http://192.168.11.70:8080/?x=1', 'http://192.168.11.70:8080/#login', 'http://user:pass@192.168.11.70:8080', 'file:///tmp/page.html', 'https://user:pass@example.com', 'https://example.com/path', 'https://example.com/?x=1']) {
-    assert.throws(() => normalizeMatterOrigin(value))
+  for (const host of [
+    '10.8.0.70:8080', '10.8.0.70:3001', '10.0.0.0', '10.255.255.255:65535',
+    '172.16.0.0:9000', '172.31.255.255', '192.168.0.0', '192.168.255.255',
+    '192.168.11.70:8081', '192.168.11.70:8080', '192.168.11.70:3001', '192.168.11.71:8080',
+    'localhost:8081', '127.0.0.1:3001', '[::1]:8080',
+  ]) {
+    const origin = 'http://' + host
+    assert.equal(normalizeMatterOrigin(' ' + origin + '/ '), origin)
+    assert.equal(resolveMatterOrigin(origin, null), origin)
+    assert.equal(resolveMatterOrigin(null, origin), origin)
+  }
+})
+
+test('requires HTTPS for public addresses and hostnames and rejects non-root URLs', () => {
+  for (const value of [
+    'http://example.com', 'http://test.internal:8080', 'http://192.168.11.70.evil.test:8080',
+    'http://10.8.0.70.example.com', 'http://124.70.149.30:8080', 'http://[2001:db8::1]',
+    'http://9.255.255.255', 'http://11.0.0.0', 'http://172.15.255.255', 'http://172.32.0.0',
+    'http://192.167.255.255', 'http://192.169.0.0', 'http://169.254.169.254', 'http://100.64.0.1',
+    'http://192.168.11.70:8080/api', 'http://192.168.11.70:8080/?x=1', 'http://192.168.11.70:8080/#login',
+    'http://user:pass@192.168.11.70:8080', 'ftp://192.168.11.70', 'file:///tmp/page.html',
+    'https://user:pass@example.com', 'https://example.com/path', 'https://example.com/?x=1',
+  ]) {
+    assert.throws(() => normalizeMatterOrigin(value), value)
   }
 })
 
